@@ -1,0 +1,220 @@
+#dreams{
+ --columns:3;--gap:clamp(14px,1.6vw,30px);
+ display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% + var(--gap))/var(--columns) - var(--gap));gap:var(--gap);
+ overflow-x:auto;overscroll-behavior-x:none;scroll-snap-type:x mandatory;scrollbar-width:none;pointer-events:auto
+}
+#dreams::-webkit-scrollbar{display:none}
+.destinations:has(#dreamPanel:not([hidden])) .placesHeading{width:100%;gap:clamp(10px,2vw,32px)}
+#destinationTabs{flex:none}
+#homeRegions{
+ display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;
+ overscroll-behavior-x:contain;scrollbar-width:none;pointer-events:auto
+}
+#homeRegions::-webkit-scrollbar{display:none}
+.destinations:has(#dreamPanel[hidden]) #homeRegions{display:none}
+#homeRegions button{
+ flex:none;min-width:44px;height:44px;position:relative;padding:0 12px;white-space:nowrap;
+ font:500 14px/1.4 system-ui;letter-spacing:0;color:#bdcfde;background:transparent;outline-offset:-3px
+}
+#homeRegions button::before{content:"";position:absolute;inset:7px 0;border:1px solid transparent;border-radius:24px}
+#homeRegions button[aria-pressed=true]{color:var(--gold)}
+#homeRegions button[aria-pressed=true]::before{border-color:#ffda8866;background:#ffda8814}
+@media(hover:hover){
+ #homeRegions button:hover:not([data-quiet-hover]){color:var(--gold)}
+ #homeRegions button:hover:not([data-quiet-hover])::before{background:#ffffff18}
+}
+@media(max-width:900px){
+ #homeRegions{gap:2px}
+ #homeRegions button{font-size:13px;padding:0 9px}
+}
+@media(max-width:600px){
+ #homeRegions button{font-size:12px;padding:0 7px;font-weight:400}
+ #homeRegions button::before{inset:8px 0}
+ .destinations:has(#dreamPanel:not([hidden])) #destinationTabs button{font-size:13px;letter-spacing:0;padding:0}
+}
+@media(max-width:479px),(max-width:559px) and (orientation:portrait){
+ .destinations #destinationTabs button{font-size:13px;font-weight:500}
+ #dreamPanel #dreams .row:not(#recent){height:var(--card);padding:5px;border-radius:10px}
+ #dreamPanel #dreams .row:not(#recent) span{font-size:clamp(12px,3.2vw,14px);font-weight:400;line-height:1.35}
+ #dreamPanel #dreams .previewMark{scale:.8;transform-origin:top right}
+ #box #stayRegions button{font-size:12px;font-weight:400}
+ #box #stayGrid strong{font-size:13px;font-weight:500}
+ #box #stayGrid span{font-size:12px}
+ #box #stayGrid button{aspect-ratio:1.12}
+}
+@media(max-width:559px) and (orientation:portrait){
+ main{--intro:clamp(62px,10.5svh,96px);--card:clamp(82px,15.5svh,164px);
+  --ball:clamp(112px,100svh - var(--mast) - var(--intro) - 151px - 56px - var(--card) - var(--foot),min(84vw,440px))}
+ .intro{height:calc(var(--intro) + var(--ball) + 11px)}
+}
+@media(max-width:559px) and (orientation:portrait) and (max-height:600px){
+ main{--foot:max(8px,env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (max-height:340px){
+ .intro{position:absolute;top:calc(var(--mast)/2);left:calc(50% - 14px);transform:translate(-50%,-50%);width:calc(100vw - 330px);text-align:center}
+ .intro .soundLine{max-width:100%}
+ #overview.byHeader~article .intro{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:340px) and (max-width:555px){
+ .wordmark span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .intro{left:calc(50% - 58px);width:calc(100vw - 236px)}
+ main{--east:78%}
+ #discover{column-gap:0}
+ #discover [data-mode=random]{min-width:50px}
+}
+@media(prefers-reduced-motion:no-preference){#dreams{scroll-behavior:smooth}}
+#dreams .row:not(#recent){scroll-snap-align:start;outline-offset:-4px;align-items:end}
+@media(any-pointer:coarse){
+ /* Keep the rounded artwork, but let the full button box receive touches. */
+ :is(#homeRegions,#stayRegions) button{
+  position:relative;touch-action:manipulation;-webkit-user-select:none;user-select:none
+ }
+ #homeRegions button{border-radius:0}
+ #homeRegions button::after,#stayRegions button::after{
+  content:"";position:absolute;inset:0;pointer-events:auto
+ }
+ #homeRegions button:active::before,#stayRegions button:active{background:#ffda8826}
+}
+#stayStops{
+ display:flex;align-items:center;background:var(--glass);border:1px solid #ffffff36;
+ border-radius:28px;backdrop-filter:blur(16px);pointer-events:auto
+}
+#stayStops:focus{outline:none}
+#stayStops span{font-size:14px;font-weight:500;text-align:center;min-width:5em;white-space:nowrap}
+#player #stayStops button{
+ display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;
+ border:0;background:transparent;border-radius:50%
+}
+#stayStops button::after{
+ content:"";width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;
+ transform:translateX(-2px) rotate(45deg)
+}
+#stayStops #stayPrev::after{transform:translateX(2px) rotate(-135deg)}
+#player #stayStops button:disabled{opacity:.33;cursor:default}
+#player #stayStops button:enabled:is(:hover,:focus-visible){color:var(--gold);background:#ffffff18}
+#player #stayStops button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#player.residence .conditions{width:max-content;white-space:nowrap}
+#player #stayStops button:disabled::before{display:none}
+@media(max-width:380px){
+ #stayStops span{font-size:13px}
+ #player.residence .location{letter-spacing:0}
+}
+@media(max-width:900px),(max-aspect-ratio:4/5){
+ #dreams{--gap:clamp(8px,1.6vw,14px)}
+ :is(#list,#dreams) .row:not(#recent){padding:10px 6px;gap:0;align-items:end;text-align:center}
+ :is(#list,#dreams) .row:not(#recent)::before{background:linear-gradient(transparent 30%,#031020ed)}
+ :is(#list,#dreams) .row:not(#recent)::after{display:none}
+ :is(#list,#dreams) .row:not(#recent) span{font-size:clamp(14px,3.6vw,18px);letter-spacing:0;text-wrap:balance}
+ :is(#list,#dreams) .previewMark{position:absolute;top:6px;right:6px;padding:0 6px;height:24px}
+}
+@media(max-width:640px){
+ :is(#list,#dreams) .row em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+#box:has(#stayGrid){width:min(1080px,95vw);padding:0 clamp(12px,2vw,22px) 18px}
+/* The display transition retains flex during fade-out, so its axis must survive too. */
+#box:has(#stayGrid){flex-direction:column}
+#box[open]:has(#stayGrid){display:flex}
+#box:has(#stayRegions){height:min(90svh,1000px)}
+#box:has(#stayRegions) #stayGrid{flex:1;align-content:start}
+#box:has(#stayGrid) .dialogHead{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+ background:#102130;padding:14px 0
+}
+#stayRegions{display:flex;gap:8px;flex-wrap:wrap}
+@media(min-width:1001px){#stayRegions{flex:1;justify-content:center}}
+#box #stayRegions button{padding:6px 14px;min-height:44px;margin:0;letter-spacing:0}
+#stayRegions button[aria-pressed=true]{color:var(--gold);border-color:currentColor;background:#ffda8814}
+#box #stayRegions button:focus-visible{outline-offset:-4px}
+@media(max-width:720px){
+ #box:has(#stayGrid) .dialogHead{padding:4px 0 12px;gap:4px}
+ #stayRegions{order:2;width:100%;gap:4px}
+ #box #stayRegions button{flex:auto;padding:5px 3px;font-size:clamp(12px,3.5vw,14px)}
+}
+#box:has(#stayGrid) h3{margin:0}
+#box:has(#stayGrid) .closeDialog{order:1;min-height:44px}
+#stayGrid{display:grid;overflow-y:auto;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.3vw,16px)}
+#stayGrid button{
+ display:flex;flex-direction:column;align-items:start;justify-content:end;position:relative;isolation:isolate;
+ border-radius:16px;overflow:hidden;margin:0;text-align:left;padding:14px;aspect-ratio:1.48;min-width:0;
+ color:white;line-height:1.5;letter-spacing:0
+}
+#stayGrid img,#stayGrid button::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#stayGrid button::before{content:"";background:linear-gradient(transparent 20%,#031020ef);z-index:-1}
+#stayGrid button:enabled:is(:hover,:focus-visible){border-color:var(--gold)}
+#stayGrid button:focus-visible{outline-offset:-4px}
+#stayGrid strong{font-size:16px;text-wrap:balance}
+#stayGrid span{font-size:13px;color:var(--gold)}
+@media(max-width:800px){
+ #stayGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stayGrid button{aspect-ratio:1.22;padding:10px}
+}
+@media(min-width:521px) and (max-width:800px) and (max-height:420px){
+ #stayGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #stayGrid strong{font-size:14px}
+}
+@media(max-width:520px){
+ #stayGrid button{aspect-ratio:.94}
+ #stayGrid strong{font-size:14px}
+}
+@media(max-width:448px){
+ .destinations:has(#dreamPanel:not([hidden])) #destinationTabs svg{display:none}
+ .destinations:has(#dreamPanel:not([hidden])) .placesHeading{gap:8px}
+}
+@media(max-width:359px){
+ .destinations:has(#dreamPanel:not([hidden])) #destinationTabs button{font-size:12px}
+ .destinations:has(#dreamPanel:not([hidden])) #destinationTabs{gap:5px}
+}
+
+/* The same 44px hit disc as a sound pin, with a warm window at its centre. */
+button.stayPin::before{inset:12px;background:#162330d9;box-shadow:0 0 9px #ffb74d99}
+.stayPin svg{position:absolute;inset:11px;width:22px;height:22px;fill:#312617;stroke:var(--gold);stroke-width:1.8;stroke-linejoin:round;pointer-events:none}
+.stayPin svg path+path{fill:#ffe4a4}
+.stayPin i:not(:empty){position:absolute;top:2px;left:26px;min-width:16px;padding:0 3px;border-radius:9px;background:var(--gold);color:#201607;font:700 11px/16px system-ui}
+button.stayPin span{display:none;left:calc(50% + var(--label-shift));top:-8px;background:#061422ed;padding:2px 8px;border-radius:12px;pointer-events:none}
+.stayPin:is(:hover,:focus-visible:not([data-dialog-return]),[data-listening],[data-highlight]){z-index:4}
+.stayPin:is(:hover,:focus-visible:not([data-dialog-return]),[data-listening],[data-highlight]) span{display:block}
+.stayPin:is(:hover,:focus-visible:not([data-dialog-return]),[data-listening],[data-highlight]) svg{filter:drop-shadow(0 0 5px #ffba52)}
+body:not(.flying) #earth:not(.showStays) .stayPin:not(:hover,:focus-visible,[data-listening],[data-highlight]),
+body:not(.flying) #earth.showStays .featuredPin:not(:hover,:focus-visible,[data-listening]){opacity:.65}
+
+button.stayPin.below span{top:52px}
+@media(max-width:370px),(max-height:480px){
+ .stayPin svg{inset:13px;width:18px;height:18px}
+ button.stayPin::before{inset:14px}
+ .stayPin i:not(:empty){font-size:10px;line-height:14px;min-width:14px;top:4px;left:25px}
+}
+
+button.stayPin[data-highlight] span{font-size:0;letter-spacing:0}
+button.stayPin[data-highlight] span::after{content:attr(data-name);font-size:12px;color:var(--gold)}
+
+#dreams .row:disabled:not(#recent),#stayGrid button:disabled{
+ background:linear-gradient(155deg,var(--horizon),#15273e 85%);cursor:default;opacity:1;
+ border-color:#d2e7ff30;color:white;-webkit-text-fill-color:currentColor
+}
+#dreams .row:disabled:not(#recent)::after{display:none}
+#dreams .row:disabled small{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:12px;
+ background:#081627bb;color:var(--gold);font:12px/1.4 system-ui;letter-spacing:0}
+@media(max-width:1000px){
+ #stayRegions{order:2;width:100%;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:4px}
+ #box #stayRegions button{padding-inline:1px;white-space:nowrap;font-size:12px}
+}
+
+@media(min-width:901px){
+ #dreams .row:not(#recent){padding:clamp(10px,1vw,18px);gap:4px}
+ #dreams .row:not(#recent) span{font-size:clamp(16px,1.28vw,21px);letter-spacing:0}
+ #dreams .row:not(#recent)::after{padding:0;font-size:16px}
+ #dreams .previewMark{top:8px;right:8px;height:24px;padding:0 6px}
+}
+@media(max-height:570px) and (orientation:landscape){
+ #dreamPanel #dreams .row:not(#recent){padding:6px;justify-content:center;text-align:center}
+ #dreamPanel #dreams .row:not(#recent) span{font-size:clamp(13px,3.8svh,16px);letter-spacing:0}
+ #dreamPanel #dreams .previewMark{top:5px;right:5px;height:22px}
+ #dreamPanel #dreams .row:not(#recent)::after{display:none}
+}
+
+#savedList .favorite img{width:27%;aspect-ratio:1.55;object-fit:cover;border-radius:10px}
+#stayDate{box-sizing:border-box;width:100%;min-width:0;padding:10px;border-radius:12px;border:1px solid #ffffff38;background:#ffffff0d;color:white;color-scheme:dark;font:inherit;font-size:16px;min-height:44px}
+#nowPanel:has(#stayDate){grid-template-columns:minmax(0,1fr)}
+#savedList [data-stay] strong span{display:inline-block;white-space:nowrap}
+#savedList [data-stay] .memoryText>span{text-wrap:pretty}

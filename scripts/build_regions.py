@@ -81,6 +81,10 @@ def build(paths):
                     xs.append(x)
                     ys.append(y)
             name = name.translate(str.maketrans('亞極灣峽島嶼脈嶺', '亚极湾峡岛屿脉岭'))
+            # The same Cordillera Oriental/Occidental names recur across
+            # borders. The source Chinese country prefixes can be swapped.
+            if name in ('秘魯東部山脉','哥倫比亚東部山脉','秘魯西部山脉'):
+                name = '安第斯山脉' + ('西支' if '西部' in name else '东支')
             priority = 2 if kind == 'Continent' else int(kind in ('ocean', 'Island group'))
             rows.append((priority, area, [name, min(xs), min(ys), max(xs), max(ys),
                                           base64.b64encode(data).decode()]))

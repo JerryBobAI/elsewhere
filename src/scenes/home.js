@@ -5,11 +5,15 @@ const homeCities=[
 ]
 const homeBase=document.createElement('canvas')
 homeBase.hidden=true
-const roomPlate=new Image(),roomNight=new Image(),valley=new Image(),homeSkies=[new Image(),new Image()]
-const beijingSkies=[new Image(),new Image()]
+const loungeChair=sceneImage()
+const roomPlate=sceneImage(),roomNight=sceneImage(),valley=sceneImage(),homeSkies=[sceneImage(),sceneImage()]
+const beijingSkies=[sceneImage(),sceneImage()]
 // The offline file contains all views, but only the selected sky needs decoding.
 function prepareRoom(index){
  if(!roomPlate.src){
+  prepareTable(0,"../assets/images/scenes/table-day.webp")
+  prepareTable(1,"../assets/images/scenes/table-night.webp")
+  loungeChair.src="../assets/images/scenes/lounge-chair.webp"
   roomPlate.src="../assets/images/scenes/home.png"
   roomNight.src="../assets/images/scenes/home-interior-night.png"
  }
@@ -34,7 +38,7 @@ function homeSetup(){
  <small>把房间放在你所在的地方。定位不写入收藏和邀请。刷新后可从已保存的位置回家，移动后请重新定位。</small>
  <label><input type="checkbox" id="keepHome" checked><span>在此浏览器记住大致位置（经纬度保留两位小数）</span></label>
  <button class="primary" id="locateHome">${homeFix?'重新定位':'使用当前位置'}</button>
- <label><input type="checkbox" id="syncHome"><span>同步当地天气（可选）<br>仅向 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> 发送四舍五入至 0.1° 的经纬度</span></label>
+ ${syncsWeather(skyMode)?'<small>已开启全局天气同步。进入房间后会向 Open-Meteo 发送保留一位小数的经纬度。</small>':'<label><input type="checkbox" id="syncHome"><span>仅查询一次当地天气（可选）<br>仅向 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> 发送四舍五入至 0.1° 的经纬度</span></label>'}
  <div role="status" id="homeStatus"></div>
  <small>也可以选一座城市，预览窗外</small><div id="homeChoices"></div>
  ${homeFix?'<button id="clearHome">移除位置</button>':''}</div>`)
@@ -45,16 +49,20 @@ function homeSetup(){
   if(!valid(id))return
   const index=homeCity(lon,lat)
   let night=homeNight(lon),weather=0,source='模拟天气'
-  if($('syncHome').checked){
+  if($('syncHome')?.checked){
    status.textContent='正在同步天气…'
    try{
-    const url='https://api.open-meteo.com/v1/forecast?latitude='+lat.toFixed(1)+'&longitude='+lon.toFixed(1)+'&current=is_day,weather_code'
+    const url='https://api.open-meteo.com/v1/forecast?'+weatherGrid(lat,lon)+'&current=is_day,weather_code'
     const response=await fetch(url,{signal:AbortSignal.timeout(4500),referrerPolicy:'no-referrer'})
     const {current:{weather_code:code,is_day}}=await response.json()
     if(!response.ok||!Number.isInteger(code)||![0,1].includes(is_day))throw Error()
+    weather=weatherEffect(code)
     night=1-is_day
-    weather=(code>=71&&code<=77)||code===85||code===86?2:code>=51?1:0
     source='天气参考 Open-Meteo'
+    if(!roomWeatherAllowed(weather,{lat,lon})){
+     weather=0
+     source='跟随当地昼夜 · 模拟天气'
+    }
    }catch{source='同步失败 · 模拟天气'}
   }
   if(!valid(id))return
@@ -68,7 +76,7 @@ function homeSetup(){
   }
   showHome({index,preview,night,weather,source,lon,lat})
   box.close()
-  homeEntry.focus({preventScroll:true})
+  restoreButtonFocus(homeEntry)
   earth.scrollIntoView({block:'nearest',behavior:reduce?'instant':'smooth'})
  }
  locate.onclick=()=>{
@@ -93,12 +101,16 @@ function homeSetup(){
   unbindHomeEntry=null
   homeEntry.onclick=homeSetup
   homeFix=null;resetGlobeZoom();pose=facing(91);data.pop();draw();$('pin3').remove();homeEdit.hidden=true
-  homeEntry.textContent='◎　我在这里';box.close();homeEntry.focus()
+  homeEntry.textContent='◎　我在这里';box.close();restoreButtonFocus(homeEntry)
  }
 }
 function removeHomeFix(status){
  try{localStorage.removeItem('elsehome');return true}
  catch{status.textContent='浏览器阻止清除位置，请在网站设置中清除本地数据。';return false}
+}
+function roomWeatherAllowed(w,{lat,lon}=homeFix){
+ const kind=homeCity(lon,lat)>=0?'city':matchedEnvironment(lat,lon)
+ return allowsWeather([4,0,0,0,lat,lon,kind],w)
 }
 function showHome(fix){
   homeFix=fix
@@ -131,29 +143,29 @@ function roomScene(){
 }
 homeEntry.onclick=homeSetup
 homeEdit.onclick=homeSetup
-function homeCaption(n,w){
+function homeCaption(n,w,following){
  const {index,preview,source,weather,night}=homeFix
  const city=homeCities[index]
  credit.textContent=(preview?'预览':homeFix.restored?'已保存位置':'我在这里')+'　/　'+(city?city[0]+' · '+city[3]:'想象山景')
- credit.title='AI 构景 · '+(n===night&&w===weather?source:'手动调整')
+ credit.title='AI 构景 · '+(following||(n===night&&w===weather?source:'手动调整'))
  sky.setAttribute('aria-description',credit.title)
 }
-function homeAudio(layer,w){
- const quiet=homeFix.index===2||homeFix.index<0
- bus.jobs=[]
- windowAudio(bus,w,true)
- layer(170,.018,.07)
- const outside=(hz,level,rate)=>layer(hz,level,rate,false,bus.glass)
- outside(quiet?390:125,quiet ? .025 : .09,.09)
- outside(720,.02,.17)
- outside(3400,.012,.12)
- bus.wet=outside(2400,w===1 ? .021 : 0,.12)
- bus.snow=outside(195,w===2 ? .07 : 0,.18)
+function beijingWinter(){
+ return homeFix?.index===0&&seasonAt(homeFix.lat,homeFix.lon)==='winter'
 }
-// The sash, hit target and glass use one coordinate system, even on cropped screens.
+function homeAudio(){
+ const quiet=homeFix.index===2||homeFix.index<0
+ recordedBed(bus,'interior','roomAir',.205)
+ const season=seasonAt(homeFix.lat,homeFix.lon)
+ const channel=quiet?recordedBed(bus,'canopy','roomCalm',0,bus.glass):recordedBed(bus,'street','roomRoad',0,bus.glass)
+ const day=quiet?(season==='winter'?.105:.16):.21
+ return dark=>channel.gain.setTargetAtTime(day*(dark?.67:1),audio.currentTime,.38)
+}
 function homeWindow(W,H){
  const scale=Math.max(W/1672,Math.min(H/941,W/635))
- const y=(H-941*scale)*(H>941*scale ? .59 : .22),x=(W-1672*scale)/2
+ const y=(H-941*scale)*(H>941*scale ? .59 : .7)
+ // Keep the seat in frame without moving the camera when the person is hidden.
+ const x=Math.max(W-1672*scale,Math.min((W-1672*scale)/2,W*.63-1418*scale))
  const left=Math.max(247,(32-x)/scale),right=Math.min(1415,(W-32-x)/scale)
  const top=Math.max(60,Math.min(H-62,y+347*scale))
  return {scale,x,y,left,right,top,railWidth:12,edge:left+(right-left)*aperture()}
@@ -166,16 +178,150 @@ function roomTransform(c,W,H){
 }
 function glassClip(c){
  c.beginPath()
- c.moveTo(241,61);c.lineTo(1421,61);c.lineTo(1421,581)
- c.quadraticCurveTo(1400,584,1387,593)
- c.lineTo(241,593);c.closePath();c.clip()
+ c.rect(241,61,1180,532);c.clip()
+}
+// Use one silhouette for both exposures. The near arm also masks the seated guest.
+const lounge={x:1197,y:420,size:546}
+function clipNearArm(c){
+ const {x,y,size}=lounge,u=size/1254
+ c.translate(x,y);c.scale(u,u)
+ c.beginPath();c.rect(-800,-800,3000,3000)
+ c.moveTo(566,1200);c.lineTo(566,790)
+ c.bezierCurveTo(566,609,643,552,794,540)
+ c.lineTo(930,475);c.lineTo(1200,475);c.lineTo(1200,1200);c.closePath()
+ c.clip('evenodd')
+ c.scale(1/u,1/u);c.translate(-x,-y)
+}
+let eveningChair
+function drawLounge(c,room,n){
+ const {x,y,size}=lounge
+ // Continue the existing sill and rug just behind the new silhouette.
+ c.drawImage(room,1421,480,160,74,1421,554,160,40)
+ c.drawImage(room,993,593,332,96,1340,593,332,96)
+ c.drawImage(room,180,846,180,95,1243,846,215,95)
+ c.drawImage(room,180,846,180,95,1458,846,214,95)
+ c.save();c.translate(1480,902);c.scale(1,.25)
+ pool(c,0,0,290,'#120908ed');c.restore()
+ c.save();c.translate(x,y);c.scale(size/1254,size/1254)
+ for(const [fx,fy] of [[140,1045],[550,1180],[1070,1080]]){
+  c.save();c.translate(fx,fy);c.scale(1,.29);pool(c,0,0,115,'#180e08cc');c.restore()
+ }
+ c.restore()
+ if(n&&!eveningChair){
+  eveningChair=document.createElement('canvas')
+  eveningChair.width=eveningChair.height=loungeChair.naturalWidth
+  const b=eveningChair.getContext('2d'),w=eveningChair.width
+  b.drawImage(loungeChair,0,0)
+  const light=b.createLinearGradient(0,w*.8,w,0)
+  light.addColorStop(0,'#ad947e');light.addColorStop(.55,'#706b6f');light.addColorStop(1,'#54556a')
+  b.globalCompositeOperation='multiply';b.fillStyle=light;b.fillRect(0,0,w,w)
+  b.globalCompositeOperation='destination-in';b.drawImage(loungeChair,0,0)
+ }
+ c.drawImage(n?eveningChair:loungeChair,x,y,size,size)
+}
+// Only the two small wisps animate. The full room can stay idle.
+const steamLayers=new Map()
+function clearSteam(){
+ for(const layer of steamLayers.values())layer.remove()
+ steamLayers.clear()
+}
+function cupSteam(key,x,y,size,alpha){
+ let layer=steamLayers.get(key)
+ if(reduce||alpha<=0||x+size<0||x-size>innerWidth||y-size>innerHeight){
+  if(layer){layer.remove();steamLayers.delete(key)}
+  return
+ }
+ if(!layer){
+  layer=document.createElement('span')
+  layer.className='cupSteam'
+  layer.setAttribute('aria-hidden','true')
+  layer.style.cssText='position:absolute;pointer-events:none;transform-origin:50% 100%;width:56px;height:80px;left:-28px;top:-80px'
+  for(const second of [false,true]){
+   const ribbon=document.createElement('canvas')
+   ribbon.width=112;ribbon.height=160
+   ribbon.style.cssText='position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 100%'
+   const b=ribbon.getContext('2d')
+   b.scale(2,2)
+   const g=b.createLinearGradient(0,80,0,0)
+   for(const [p,a] of [[0,0],[.12,.85],[.38,1],[.76,.32],[1,0]])g.addColorStop(p,'rgba(255,249,239,'+a+')')
+   b.strokeStyle=g
+   b.beginPath()
+   if(second){
+    b.moveTo(34,80);b.bezierCurveTo(40,53,10,40,26,3)
+   }else{
+    b.moveTo(22,80);b.bezierCurveTo(11,57,38,46,19,22);b.quadraticCurveTo(12,12,15,0)
+   }
+   for(const [width,a] of [[16,.08],[11,.16],[7,.24],[4,.28],[2,.18]]){
+    b.lineWidth=width;b.globalAlpha=a;b.stroke()
+   }
+   layer.append(ribbon)
+   ribbon.animate([
+    {opacity:0,transform:'scale(.6,.32)'},
+    {opacity:1,transform:'scale(.9,.69) skewX(3deg)',offset:.38},
+    {opacity:0,transform:'translate(-9px,-14px) scale(1.32,1) skewX(7deg)'}
+   ],{duration:second?3480:4170,delay:second?-480:-1850,iterations:Infinity,easing:'ease-in-out'})
+  }
+  steamLayers.set(key,layer)
+  view.append(layer)
+ }
+ layer.style.transform='translate('+x+'px,'+y+'px) scale('+size/80+')'
+ layer.style.opacity=alpha
+}
+document.addEventListener('visibilitychange',()=>{
+ for(const layer of steamLayers.values())for(const a of layer.getAnimations({subtree:true})){
+  if(document.hidden)a.pause()
+  else a.play()
+ }
+})
+// Feather the cleared wood inside the tabletop. Never touch the book or rim.
+const clearTables=[]
+function prepareTable(n,src){
+ const im=sceneImage()
+ im.onload=()=>{
+  const tile=document.createElement('canvas')
+  tile.width=292;tile.height=222
+  const b=tile.getContext('2d')
+  b.drawImage(im,0,0)
+  b.globalCompositeOperation='destination-in'
+  for(const [w,h,start,end] of [[292,0,.22,.92],[0,222,.045,.91]]){
+   const g=b.createLinearGradient(0,0,w,h)
+   g.addColorStop(0,'transparent');g.addColorStop(start,'black')
+   g.addColorStop(end,'black');g.addColorStop(1,'transparent')
+   b.fillStyle=g;b.fillRect(0,0,292,222)
+  }
+  clearTables[n]=tile
+  if(state?.[0]===3)paint()
+ }
+ im.src=src
+}
+// Update both exposures during a dissolve, using the same opacity as the guest.
+function syncRoomTable(alpha){
+ function update(canvas){
+  if(!canvas||canvas.roomVersion!==roomVersion||canvas.tableAlpha===alpha)return
+  const tile=clearTables[canvas.exposure]
+  if(!tile)return
+  const c=canvas.getContext('2d')
+  if(canvas.tableAlpha){
+   // Re-sample the original cup instead of accumulating translucent stamps.
+   c.save();c.beginPath();c.rect(558,761,150,115);c.clip()
+   c.drawImage(canvas.exposure?roomNight:roomPlate,0,0,1672,941)
+   c.restore()
+  }
+  if(alpha){
+   c.save();c.globalAlpha=alpha;c.drawImage(tile,560,763,146,111);c.restore()
+  }
+  canvas.tableAlpha=alpha
+ }
+ update(homeBase)
+ update(view.querySelector('.dusk canvas'))
 }
 function drawRoom(canvas,n){
  const W=innerWidth,H=innerHeight,room=n?roomNight:roomPlate
  const i=homeFix.index,sky=i===0?beijingSkies[n]:i<0?valley:homeSkies[n]
- if(!room.naturalWidth||!sky.naturalWidth)return
- if(canvas.roomVersion===roomVersion&&canvas.exposure===n&&canvas.width===fx.width&&canvas.height===fx.height)return
- canvas.roomVersion=roomVersion;canvas.exposure=n
+ if(!room.naturalWidth||!sky.naturalWidth||!loungeChair.complete)return
+ const winter=beijingWinter()
+ if(canvas.winter===winter&&canvas.roomVersion===roomVersion&&canvas.exposure===n&&canvas.width===fx.width&&canvas.height===fx.height)return
+ canvas.winter=winter;canvas.roomVersion=roomVersion;canvas.exposure=n;canvas.tableAlpha=0
  canvas.width=fx.width;canvas.height=fx.height
  const c=canvas.getContext('2d')
  c.scale(canvas.width/W,canvas.height/H)
@@ -189,94 +335,13 @@ function drawRoom(canvas,n){
  const crop=(sw-8)*532/1180
  const focus=i<0 ? .45+.18*Math.sin(homeFix.lon+homeFix.lat):.29
  c.drawImage(sky,x+4,y+(sh-crop)*focus,sw-8,crop,241,61,1180,532)
+ if(winter)softenPlanting(c,{x:241,y:61,w:1180,h:532},[[.5,.68,1,.125],[.5,.99,1,.12]],.82)
  c.restore()
+ if(loungeChair.naturalWidth)drawLounge(c,room,n)
  if(H>941*scale+1){
   const fade=c.createLinearGradient(0,0,0,941)
   for(const [p,a] of [[0,1],[.08,0],[.82,0],[1,1]])fade.addColorStop(p,'rgba(11,16,22,'+a+')')
   c.fillStyle=fade;c.fillRect(0,0,1672,941)
- }
-}
-// Keep the same particle seeds throughout a visit, including during dusk.
-function glassSprite(kind){
- const tile=document.createElement('canvas')
- tile.width=tile.height=48
- const g=tile.getContext('2d')
- if(kind==='bead'){
-  const water=g.createLinearGradient(0,3,0,45)
-  for(const [pos,color] of [[0,'#102333aa'],[.24,'#16233477'],[.55,'#10202f18'],[.84,'#dceefa99'],[1,'#ffffffdd']])water.addColorStop(pos,color)
-  g.beginPath();g.ellipse(24,24,20,21,0,0,7)
-  g.fillStyle=water;g.fill()
-  g.lineWidth=2;g.strokeStyle='#06132370';g.stroke()
-  g.fillStyle='#ffffffeb';g.beginPath();g.ellipse(16,10,5,2.2,-.5,0,7);g.fill()
- }else{
-  const snow=g.createRadialGradient(24,24,0,24,24,24)
-  snow.addColorStop(0,'#fff')
-  snow.addColorStop(kind==='near' ? .2 : .56,kind==='near'?'#eff7ffbb':'#f6fbffef')
-  snow.addColorStop(1,'#daeaff00')
-  g.fillStyle=snow;g.fillRect(0,0,48,48)
- }
- return tile
-}
-const bead=glassSprite('bead'),flake=glassSprite('flake'),softFlake=glassSprite('near')
-function homeRain(c,t,left,right){
- const wind=.095+.036*Math.sin(t*.86)
- // Rain beyond the pane is motion blurred. Drops on the pane move independently.
- c.strokeStyle='#e4f0ff'
- for(const [a,b,z,k] of drops){
-  const y=36+(b*590+t*(340+620*z))%590
-  const x=220+a*1290-y*wind
-  if(x<left||x>right)continue
-  const length=5+z*16
-  c.globalAlpha=weatherLevels[1]*(.07+.18*z)*(.7+k*.6)
-  c.lineWidth=.5+.8*z
-  c.beginPath();c.moveTo(x,y);c.lineTo(x-wind*length,y+length);c.stroke()
- }
-}
-function homeBeads(c,t,dark,left,right){
- // The largest drops lead each run. Smaller beads disappear along its wet trail.
- const trails=new Map()
- for(const [a,b,z,k] of drops){
-  if(241+a*1180<left||241+a*1180>right)continue
-  const column=Math.floor(a*162)
-  let x=241+a*1180,y=61+b*532,r=.65+3.2*z**5,stretch=1
-  if(z>.974){
-   const phase=(b+t*(.072+.083*k))%1
-   const f=Math.max(0,(phase-.49)/.51)
-   const travel=560*f*f
-   y=44+travel
-   x+=1.7*Math.sin(y*.078+k*19)+.7*Math.sin(y*.22)
-   r*=.65+Math.min(1,phase*2)*.65
-   stretch=1+f*.95
-   if(f>0){
-    const len=Math.min(travel,35+115*f)
-    trails.set(column,[y,len])
-    c.globalAlpha=weatherLevels[1]*.13;c.lineWidth=r*.67;c.strokeStyle='#d9edff'
-    c.beginPath();c.moveTo(x,y)
-    for(let j=5;j<len;j+=5)c.lineTo(241+a*1180+1.7*Math.sin((y-j)*.078+k*19),y-j)
-    c.stroke()
-   }
-  }else{
-   const run=trails.get(column)
-   if(run&&y<run[0]&&y>run[0]-run[1])continue
-   r*=.8+.2*Math.sin(k*34+t*(.4+k))
-  }
-  c.globalAlpha=weatherLevels[1]*Math.min(1,.52+.14*r+.08*dark)
-  c.drawImage(bead,x-r,y-r*stretch,2*r,2*r*stretch)
- }
-}
-function homeSnow(c,t,dark,left,right){
- // Far specks drift together. The nearest flakes fall faster and out of focus.
- const gust=32*Math.sin(t*.49)+13*Math.sin(t*.91)
- for(const [a,b,z,k] of drops){
-  const depth=z*z
-  const speed=(22+71*depth)*(.72+.56*k)
-  const y=34+(b*590+t*speed)%590
-  const x=122+a*1410+(gust+Math.sin(t*(.55+k)+a*100)*23)*(.28+depth)+y*.065
-  if(x<left||x>right)continue
-  const near=z>.948
-  const r=near?5+6*k:.64+2.65*depth
-  c.globalAlpha=weatherLevels[2]*(near ? .27 : .28+.55*z)*(.9+.1*Math.sin(t*2+k*31))*(1-.2*dark)
-  c.drawImage(near?softFlake:flake,x-r,y-r,r*2,r*(1.65+k*.65))
  }
 }
 function homeFrame(c,W,H,t){
@@ -284,6 +349,7 @@ function homeFrame(c,W,H,t){
  const lo=Math.max(241,-x/scale)-16,hi=Math.min(1421,(W-x)/scale)+16
  const dark=nightLevel()
  c.save();roomTransform(c,W,H);glassClip(c)
+ if(localSession?.shade)localSession.drawSky(c,241,61,1180,532)
  for(let w=1;w<=2;w++){
   if(!weatherLevels[w])continue
   const rain=w===1
@@ -293,8 +359,10 @@ function homeFrame(c,W,H,t){
   haze.addColorStop(1,rain?'#162835':'#7c91a6')
   c.globalAlpha=weatherLevels[w]*(rain ? .36-.16*dark : .48-.26*dark)
   c.fillStyle=haze;c.fillRect(241,61,1180,532)
-  if(rain)homeRain(c,t,lo,hi)
-  else homeSnow(c,t,dark,lo,hi)
+  c.save();c.translate(241,61)
+  if(rain)fallingRain(c,1180,532,t,weatherLevels[1],parts.length,lo-241,hi-241)
+  else fallingSnow(c,1180,532,t,weatherLevels[2],dark,lo-241,hi-241,drops)
+  c.restore()
  }
  c.globalAlpha=1
  c.save()
@@ -306,7 +374,7 @@ function homeFrame(c,W,H,t){
  reflection.addColorStop(.88,'#e3edf500')
  reflection.addColorStop(1,'#07131d22')
  c.fillStyle=reflection;c.fillRect(241,61,1180,532)
- if(weatherLevels[1])homeBeads(c,t,dark,lo-edge+left,hi-edge+left)
+ if(weatherLevels[1])glassRain(c,t,weatherLevels[1],241,61,1180,532,lo-edge+left,hi-edge+left)
  c.restore()
  const rail=c.createLinearGradient(edge-railWidth/2,0,edge+railWidth/2,0)
  rail.addColorStop(0,'#14191e');rail.addColorStop(.24,'#858381')
@@ -314,6 +382,7 @@ function homeFrame(c,W,H,t){
  c.fillStyle=rail;c.fillRect(edge-railWidth/2,61,railWidth,532)
  c.restore()
 }
-for(const im of [roomPlate,roomNight,valley,...homeSkies,...beijingSkies])im.onload=()=>{
- if(typeof paint==='function'&&state?.[0]===3&&!view.querySelector('.dusk'))drawRoom(homeBase,state[1])
+loungeChair.onerror=()=>{if(state?.[0]===3)drawRoom(homeBase,state[1])}
+for(const im of [loungeChair,roomPlate,roomNight,valley,...homeSkies,...beijingSkies])im.onload=()=>{
+ if(typeof paint==='function'&&state?.[0]===3&&!view.querySelector('.dusk')){drawRoom(homeBase,state[1]);paint()}
 }

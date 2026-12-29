@@ -186,16 +186,26 @@ function drawPage(now){
  ink.beginPath();ink.moveTo(180,custom?298:272);ink.quadraticCurveTo(183,y-4,x,y)
  ink.lineTo(x+14,y-8);ink.quadraticCurveTo(208,y-17,198,custom?290:264);ink.closePath();ink.fill()
 }
+function loadReaderSheets(){
+ if(!readerAsset||readerSheet.src)return
+ readerSheet.src=readerAsset
+ sheets[1].src=glanceAsset;sheets[2].src=gestureAsset
+}
+function loadCushion(){
+ if(!seat.src)seat.src="../assets/images/characters/fjord-cushion.png"
+}
 function drawReader(c,box,t,night){
  if(!profile.actors[1])return
+ loadCushion()
  const scale=box.w/800,px=box.x+readerX*scale,py=box.y+readerY*box.h/450
  const width=Math.max(44,readerSize*.59*scale),height=readerSize*box.h/450
  const hidden=px<width*.4||px>innerWidth-width*.4
  companions.hidden=hidden||!profile.activeId
  const opacity=companionOpacity()
+ if(opacity&&!profile.actors[1])loadReaderSheets()
  const inactive=hidden||!companionOn||opacity<.25||!!profile.actors[1]?.still
  if(readerButton.hidden!==inactive)readerButton.hidden=pageButton.hidden=inactive
- if(!opacity)return
+ if(!opacity||!profile.actors[1]&&!readerSheet.naturalWidth)return
  const rect=[px-width/2,py-height,width,height].map(Math.round)
  if(readerButton.dataset.rect!==rect.join()){
   readerButton.dataset.rect=rect.join()
@@ -223,8 +233,8 @@ function drawReader(c,box,t,night){
 document.addEventListener('DOMContentLoaded',()=>{
  readerSheet.onload=()=>{if(state?.[0]===1)paint()}
  seat.onload=readerSheet.onload
- seat.src="../assets/images/characters/fjord-cushion.png"
- if(!readerAsset)return
- readerSheet.src=readerAsset
- sheets[1].src=glanceAsset;sheets[2].src=gestureAsset
+ if(webAssets)seat.crossOrigin="anonymous"
+ sheets[2].onload=()=>{if(stayKind()==='front'||state?.[0]===1)paint()}
+ sheets[1].onload=readerSheet.onload
+ if(!webAssets){loadCushion();loadReaderSheets()}
 })

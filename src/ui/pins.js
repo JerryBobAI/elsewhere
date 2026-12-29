@@ -36,20 +36,25 @@ function layoutPins(visible,size){
  const names=[]
  for(const pin of visible){
   const {el,x,y}=pin
-  el.style.setProperty('--hit',pinHitRegion(pin,visible))
   const memory=el.classList.contains('memoryPin')
   // Fixed type size, conservative bounds. Avoid per-frame text measurement.
   const half=el.firstElementChild.textContent.length*6.5+5
   const paired=visible.some(p=>p!==pin&&Math.hypot(x-p.x,y-p.y)<14)
   el.toggleAttribute('data-paired',paired)
   const vertical=(memory||el.id==='pin3'?-1:1)*(paired||memory?26:21)
-  const horizontal=(x>size/2?-1:1)*(half+(memory?21:10))
+  const horizontal=(x>size/2?-1:1)*(half+(memory?21:paired?16:10))
   let best=Infinity,position
-  for(const [dx,dy] of [[0,vertical],[0,-vertical],[horizontal,0],[-horizontal,0],[horizontal,vertical],[-horizontal,-vertical],[horizontal,-vertical],[-horizontal,vertical]]){
+  const candidates=[[0,vertical],[0,-vertical],[horizontal,0],[-horizontal,0],[horizontal,vertical],[-horizontal,-vertical],[horizontal,-vertical],[-horizontal,vertical]]
+  // At compact sizes a paired home name can span half the globe.
+  if(size<240)for(const sign of [1,-1]){
+   const side=sign*(half+28)
+   candidates.push([side,0],[side,vertical],[side,-vertical],[0,sign*53])
+  }
+  for(const [dx,dy] of candidates){
    const u=x+dx,v=y+dy
    const overlap=visible.some(p=>p!==pin&&Math.abs(u-p.x)<half+11&&Math.abs(v-p.y)<20)
-   const clash=names.some(p=>Math.abs(u-p.x)<half+p.half+2&&Math.abs(v-p.y)<23)
-   const cost=(overlap?1000:0)+(clash?1000:0)+Math.max(0,half-u-12,u+half-size-12,10-v,v+10-size)
+   const clash=names.some(p=>Math.abs(u-p.x)<half+p.half+2&&Math.abs(v-p.y)<26)
+   const cost=(overlap?1000:0)+(clash?2000:0)+Math.max(0,half-u-12,u+half-size-12,10-v,v+10-size)
    if(cost<best){best=cost;position={x:u,y:v,half}}
    if(!cost)break
   }
@@ -57,6 +62,7 @@ function layoutPins(visible,size){
   el.firstElementChild.style.left=(22+position.x-x).toFixed(1)+'px'
   el.firstElementChild.style.top=(22+position.y-y).toFixed(1)+'px'
  }
+ return names
 }
 
 // Cache labels and group saved weather variants once per successful storage edit.
@@ -125,3 +131,61 @@ function projectMemories(project,visible){
  }
  visible.push(...groups)
 }
+
+// Group in screen pixels, so zoom naturally separates destinations. Keep
+// the original geographic coordinates for landing and the flight camera.
+const stayPins=[]
+function projectStays(project,visible,labels,size,bounds){
+ const groups=[]
+ for(const {el,item} of stayPins){
+  const point=project(el,item.destination[5],item.destination[4],true)
+  if(!point)continue
+  const near=groups.find(g=>(g.x-point.x)**2+(g.y-point.y)**2<40*40)
+  if(near){
+   near.el.group.push(item)
+   el.hidden=true
+  }else{
+   el.group=[item]
+   groups.push(point)
+  }
+ }
+ for(const point of groups){
+  const {el,x,y}=point,n=el.group.length
+  el.hidden=false
+  for(const item of el.group)item.marker=el
+  if(el.dataset.highlight&&!el.group.some(item=>item.name===el.dataset.highlight))delete el.dataset.highlight
+  const title=el.stayName+(n>1?'等 '+n+' 处':'')
+  if(el.firstChild.textContent!==title){
+   el.firstChild.textContent=title
+   el.lastChild.textContent=n>1?n:''
+   el.setAttribute('aria-label','梦想住所 · '+title)
+   el.setAttribute('aria-description',usesTouch()?'长按试听，轻点'+(n>1?'选择':'进入'):'聚焦试听，按回车'+(n>1?'选择':'进入'))
+  }
+  // Keep nearby hearts, featured names and their taps usable, even at
+  // coincident coordinates. Only displace a house when there is a clash.
+  let best=Infinity
+  for(const [dx,dy,radius] of stayOffsets){
+   if(radius>=best)break
+   const u=x+dx,v=y+dy
+   let gap2=40*40
+   for(const p of visible)gap2=Math.min(gap2,(u-p.x)**2+(v-p.y)**2)
+   const clash=labels.some(p=>Math.abs(u-p.x)<p.half+17&&Math.abs(v-p.y)<24)
+   const edge=bounds?Math.max(0,18-u-bounds.left,18-v-bounds.top,u+bounds.left-pinWidth+18,v+bounds.top-pinHeight+18):0
+   const outside=Math.max(0,Math.hypot(u-size/2,v-size/2)-size/2+6)
+   const cost=radius+Math.max(0,(size<220?26:37)-Math.sqrt(gap2))*5+(clash?100:0)+(edge+outside)*5
+   if(cost<best){best=cost;point.x=u;point.y=v}
+   if(!cost)break
+  }
+  el.style.left=100*point.x/size+'%'
+  el.style.top=100*point.y/size+'%'
+  const left=(bounds?.left??pinCenter-size/2)+point.x
+  const shift=Math.max(0,78-left)-Math.max(0,left-pinWidth+78)
+  el.style.setProperty('--label-shift',shift+'px')
+  el.classList.toggle('below',!!bounds&&bounds.top+point.y<50)
+  visible.push(point)
+ }
+ for(const pin of visible)pin.el.style.setProperty('--hit',pinHitRegion(pin,visible))
+}
+const stayOffsets=[[0,0,0]]
+for(const radius of [18,34,48])for(let i=0;i<8;i++)
+ stayOffsets.push([radius*Math.cos(i*Math.PI/4),radius*Math.sin(i*Math.PI/4),radius])

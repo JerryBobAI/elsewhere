@@ -1,6 +1,6 @@
 main #settings{
  display:grid;place-items:center;padding:0;border-radius:50%;width:42px;height:42px;
- color:var(--gold);background:#142638;overflow:hidden
+ overflow:hidden
 }
 main #settings::before{display:none}
 main #settings:hover{border-color:#ffdeac99;background:#23384a}
@@ -35,12 +35,6 @@ main #settings:hover{border-color:#ffdeac99;background:#23384a}
 #personal button:hover{border-color:#ffdeac99;color:var(--gold)}
 #personal summary{font-size:13px;color:var(--gold);cursor:pointer;padding:8px 0}
 #personal .profileActions{grid-column:1/-1;justify-content:space-between;border-top:1px solid #ffffff20;padding-top:16px}
-#personal #evolution{
- display:inline-flex;align-items:center;min-height:28px;margin:0;padding:0 3px;
- color:#a3b5c4;background:none;border:0;border-radius:4px;backdrop-filter:none;
- font:inherit;white-space:nowrap
-}
-#personal #evolution:is(:hover,:focus-visible){color:var(--gold);text-decoration:underline;text-underline-offset:3px}
 #personal #saveProfile{color:#162332;background:var(--gold);padding:9px 19px;white-space:nowrap}
 #personal #saveProfile:hover{background:#ffebca}
 #personal button:disabled{opacity:.55}
@@ -71,9 +65,46 @@ main #settings:hover{border-color:#ffdeac99;background:#23384a}
  padding:var(--inset) var(--inset) 0;background:inherit
 }
 @media(max-width:600px){#box:has(#personal){--inset:18px}}
+#box:has(#personal) #boxTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#box:has(#personal) .dialogHead{display:flex;align-items:center;gap:12px;padding-top:12px;margin-bottom:18px;border-bottom:1px solid #ffffff20}
+#box:has(#personal) .closeDialog{flex:none;margin:0 0 4px auto}
+#settingsTabs{display:flex;gap:clamp(14px,4vw,24px);overflow:auto}
+#settingsTabs:focus{outline:none}
+#box #settingsTabs button{
+ flex:none;position:relative;margin:0;padding:9px 3px 13px;border:0;border-radius:6px;
+ color:#bdcedc;background:none;backdrop-filter:none;font-size:16px;outline-offset:-2px
+}
+#box #settingsTabs button:is([aria-selected=true],:hover){color:var(--gold)}
+#settingsTabs [aria-selected=true]::after{
+ content:"";position:absolute;inset:auto 3px 0;height:2px;border-radius:2px;background:currentColor
+}
+#box:has(#aboutPanel:not([hidden])){height:var(--settings-height)}
+#aboutPanel{
+ min-height:calc(100% - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;padding:20px 0;background:radial-gradient(ellipse closest-side at 50% 35%,#15466a73,transparent)
+}
+#aboutBrand{display:grid;justify-items:center;gap:14px;font:36px/1 Georgia,serif;letter-spacing:-1px}
+#aboutBrand img{width:clamp(58px,11svh,92px);filter:drop-shadow(0 2px 12px #619dea40)}
+#aboutPanel strong{margin-top:16px;color:var(--gold);font-size:15px;letter-spacing:.15em;font-weight:500}
+#aboutPanel p{margin:22px 0;color:#bdcedc;font-size:14px;line-height:1.9;text-wrap:balance}
+#box #evolution{display:inline-flex;gap:10px;align-items:center;color:var(--gold);padding:10px 20px;margin:8px 0 0}
+#box #evolution:is(:hover,:focus-visible){border-color:var(--gold);background:#ffdeac13}
+@media(max-height:480px){
+ #aboutPanel{padding:4px 0}
+ #aboutBrand{display:flex;align-items:center;font-size:28px;gap:8px}
+ #aboutBrand img{width:42px}
+ #aboutPanel strong{margin-top:6px}
+ #aboutPanel p{margin:10px 0;line-height:1.6}
+ #box #evolution{margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #personalPanel,#aboutPanel{animation:settingsFade .16s ease-out}
+ @keyframes settingsFade{from{opacity:0}to{opacity:1}}
+}
 #personal .cast{grid-column:1/-1;min-width:0}
 #personal :is(.castTitle,#people,#editPerson){display:flex;align-items:center;gap:8px}
-#personal .castTitle{justify-content:space-between;margin-bottom:8px}
+#personal .castTitle{flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+#personScope:empty{display:none}
 #personal #people{flex-wrap:wrap}
 #personal #people button{border-radius:24px;max-width:100%;overflow-wrap:anywhere;padding:7px 15px}
 #personal #people button[aria-pressed=true]{color:var(--gold);border-color:#ffdeac9c;background:#ffdeac13}
@@ -98,5 +129,28 @@ main #settings:hover{border-color:#ffdeac99;background:#23384a}
  #personal #actorPreview{max-height:clamp(135px,21vh,175px);object-fit:contain}
  #personal .actorRow{min-height:26px}
  #personal .profileActions{padding-block:9px 13px}
- #box:has(#personal) #boxTitle{margin-bottom:8px}
 }
+#personal .skyPreference{grid-column:1/-1;order:-3;display:grid;grid-template-columns:subgrid;row-gap:8px}
+#personal .skyPreference label,#personal #skyMode{grid-column:1}
+#personal #skyMode{
+ appearance:none;color-scheme:dark;cursor:pointer;width:100%;min-width:0;min-height:44px;padding:0 42px 0 14px;
+ color:var(--gold);border:1px solid #ffffff30;border-radius:12px;font:16px system-ui;
+ background:#061422 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23ffdeac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 15px center/14px 8px
+}
+@media(forced-colors:active){
+ #personal #skyMode{appearance:auto;background-image:none;padding-right:14px}
+}
+#personal #skyScope{grid-column:1/-1}
+
+@media(any-pointer:coarse){
+ #box #settingsTabs button,#box #personal button,#box #personal #hdInfo button,
+ #box #personal input:not([type=file]){min-height:44px;min-width:44px}
+ #box #personal #personName{min-width:0}
+ #box #personal .pack textarea{font-size:16px}
+}
+@media(max-height:320px){
+ #personal .profileActions{position:static}
+ #box:has(#personal){scroll-padding-bottom:10px}
+}
+#box[data-keyboard] #personal .profileActions{position:static}
+#box[data-keyboard]:has(#personal){scroll-padding-bottom:10px}

@@ -1,11 +1,12 @@
 // Run only against the packed page, with an isolated browser profile.
 const assert=require('node:assert/strict')
-const {chromium,webkit}=require(process.env.PW||'playwright')
+const {chromium,webkit}=require('./quiet-browser.js')
 const {pathToFileURL}=require('node:url')
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'else-cover-'))
 const file=path.join(dir,'Elsewhere.html')
-fs.copyFileSync('Elsewhere.html',file)
+fs.copyFileSync(process.argv[2]||require('./offline.js'),file)
+process.on('exit',()=>fs.rmSync(file,{force:true}))
 const cases=[
  [35.8682,85.5737,'mountain'],[48.85,2.35,'city'],[-3,-62,'forest'],
  [42,-93,'farm'],[22,15,'desert'],[47,108,'grass'],[47.8,-87,'lake'],
@@ -31,9 +32,44 @@ const cases=[
    assert(await val(()=>matchPoint(91,0)==='unknown'&&matchPoint(0,181)==='unknown'&&matchPoint(NaN,0)==='unknown'))
    assert(await val(()=>decodePoint(encodePoint([4,1,2,0,35.8682,85.5737,'unknown']))[6]==='mountain'))
    if(width===390){
+    // Compare every decoded byte, including mixed city cells and empty rows.
+    const original=fs.readFileSync('src/scenes/cover.js','utf8')
+    const rows=Array.from(original.matchAll(/^"([^"]*)",$/gm),m=>m[1])
+    assert.equal(rows.length,10800+720)
+    const mismatch=await p.evaluate(expected=>{
+     for(let y=0;y<4320;y++){
+      const row=coverRow(y)
+      if(!row||btoa(row.bytes)!==expected[y]||btoa(row.urban)!==expected[4320+y])return y
+     }
+     for(let y=0;y<2160;y++){
+      if(altitudeRows[y]!==expected[8640+y])return 4320+y
+      const bytes=atob(altitudeRows[y])
+      let width=0
+      for(let i=0;i<bytes.length;i++){
+       const run=bytes.charCodeAt(i)
+       width+=run<240?1+(run>>4):bytes.charCodeAt(++i)+256*bytes.charCodeAt(++i)
+      }
+      if(width!==4320)return 4320+y
+     }
+     for(let y=0;y<720;y++){
+      if(climateRows[y]!==expected[10800+y])return 6480+y
+      const bytes=atob(climateRows[y])
+      let width=0,i=0
+      while(i<bytes.length){
+       const run=bytes.charCodeAt(i)
+       width+=run||bytes.charCodeAt(i+1)
+       i+=run?4:2
+      }
+      if(i!==bytes.length||width!==1440)return 6480+y
+     }
+     return -1
+    },rows)
+    assert.equal(mismatch,-1,'Packed geography differs at latitude row '+mismatch)
+    assert(await val(()=>coverCache.size===16))
     for(const [a,b,id] of cases){
      await p.evaluate(pair=>choosePoint(pair),[a,b])
-     await p.waitForFunction(id=>pointMap.dataset.art===id+'0'&&bus?.key==='4-'+id,id)
+     await p.waitForFunction(([id,key])=>pointMap.dataset.art===id+'0'&&bus?.key===key,
+      [id,await p.evaluate(([x,y,k])=>pointKey([4,0,0,0,x,y,k]),[a,b,id])])
      if(id==='city')assert(!/东京/.test(await p.innerText('#pointResult')))
      await click('#pointGo')
      await p.waitForFunction(id=>state?.[6]===id&&homeBase.dataset.art===id+'0',id)
@@ -42,12 +78,39 @@ const cases=[
      await click('#back')
     }
    }
+   if(width===390||width===1280){
+    assert.deepEqual(await val(()=>{
+     const ref=pointReference([4,0,0,0,-24.5863,21.4745,'grass'])
+     return [matchPoint(-24.5863,21.4745),ref[0],previewEnvironment('lake',ref),
+      previewEnvironment('farm',ref),previewEnvironment('city',ref),
+      previewEnvironment('grass',[ref[0],'']),previewEnvironment('grass',['草原','','region'])]
+    }),['grass','喀拉哈里沙漠','lake','farm','city','grass','grass'])
+    await val(()=>choosePoint([-24.5863,21.4745]))
+    await p.waitForFunction(()=>pointMap.dataset.look==='sandveld'&&!pointGo.disabled)
+    assert.match(await p.innerText('#pointMatch'),/荒漠.*灌丛与沙地风/)
+    await shot('kalahari')
+    await click('#matchInfo')
+    assert.match(await p.innerText('#matchBasis'),/灌丛.*沙漠/)
+    await click('#pointGo')
+    await p.waitForFunction(()=>!trip&&homeBase.dataset.look==='sandveld')
+    assert(await val(()=>state[6]==='desert'&&decodePoint(encodePoint(state))[6]==='desert'&&
+     pointSoundPlan(state).beds.includes('dunes')))
+    await click('#heart')
+    await click('#back')
+    await p.reload()
+    await click('#saved')
+    await click('#savedList button:has-text("喀拉哈里沙漠")')
+    await p.waitForFunction(()=>!trip&&homeBase.dataset.look==='sandveld')
+    assert.deepEqual(await val(()=>state.slice(4,7)),[-24.5863,21.4745,'desert'])
+    await click('#heart')
+    await click('#back')
+   }
    await click('#pointEntry')
    await p.fill('#pointLat','35.8682')
    await p.fill('#pointLon','85.5737')
    await p.press('#pointLon','Enter')
-   await p.waitForFunction(()=>pointMap.dataset.art==='mountain0')
-   assert.match(await p.innerText('#pointMatch'),/高山.*山谷风声/)
+   await p.waitForFunction(()=>pointMap.dataset.art==='mountain0'&&pointMap.dataset.look==='alpine')
+   assert.match(await p.innerText('#pointMatch'),/高山.*碎石径与山风/)
    await shot('preview')
    await click('#pointGo')
    await click('#sky')

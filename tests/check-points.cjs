@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict')
-const {chromium,webkit}=require(process.env.PW||'playwright')
+const {chromium,webkit}=require('./quiet-browser.js')
 const {pathToFileURL}=require('node:url')
 const fs=require('node:fs'),path=require('node:path')
 const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'else-points-'))
 const file=path.join(folder,'Elsewhere.html')
-fs.copyFileSync('Elsewhere.html',file)
+fs.copyFileSync(require('./offline.js'),file)
+process.on('exit',()=>fs.rmSync(file,{force:true}))
 const url=pathToFileURL(file).href
 ;(async()=>{
  const browser=await (process.env.ENGINE==='webkit'?webkit:chromium).launch()
@@ -17,6 +18,9 @@ const url=pathToFileURL(file).href
  async function open(){
  p=await ctx.newPage()
  p.setDefaultTimeout(4000)
+ p.setDefaultNavigationTimeout(16000)
+ // Summer clothing is visible on deck. Snow tickets below need a winter date.
+ await p.clock.setFixedTime(new Date(Date.UTC(2026,6,15,3)))
  p.on('pageerror',e=>{console.log(e);errors.push(e.message)})
  p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())})
  await p.goto(url)
@@ -56,7 +60,7 @@ const url=pathToFileURL(file).href
  await p.waitForFunction(()=>state?.[0]===4&&!trip)
  await shot('sea')
  assert.deepEqual(await val(()=>state),[4,0,0,0,0,-140,'sea'])
- assert(await val(()=>!invite.hidden&&look.hidden&&windowToggle.hidden&&companions.hidden))
+ assert(await val(()=>!invite.hidden&&look.hidden&&windowToggle.hidden&&companions.hidden===!deckSheet()))
  await click('sky');await click('light');await click('heart')
  await shot('rain')
  assert(await val(()=>heart.getAttribute('aria-pressed')==='true'))
@@ -157,7 +161,8 @@ const url=pathToFileURL(file).href
   await p.waitForFunction(()=>state&&state[6]==='sea')
   await val(()=>{window.originalWrite=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}})
   await click('heart')
-  assert(await val(()=>!fav.length&&notice.textContent.includes('无法更新')))
+  await p.waitForFunction(()=>notice.textContent.includes('无法更新'))
+  assert(await val(()=>!fav.length))
   await val(()=>{Storage.prototype.setItem=window.originalWrite})
   await click('heart');await click('back')
   await val(()=>{
@@ -201,7 +206,7 @@ const url=pathToFileURL(file).href
   assert.match(await p.innerText('#pointResult'),/东京/)
   for(const id of ['city','forest','farm','ice','sea']){
    await sample(id)
-   await p.waitForFunction(id=>bus?.key==='4-'+id,id)
+   await p.waitForFunction(key=>bus?.key===key,id==='forest'?'4-forest-anji':'4-'+id)
    await click('pointGo')
    await p.waitForFunction(id=>state?.[6]===id,id)
    assert(await val(()=>!sceneFrame&&!homeBase.hidden))
@@ -246,6 +251,12 @@ const url=pathToFileURL(file).href
   assert(await val(()=>document.activeElement===pointEntry))
   assert.deepEqual(await val(()=>pose),departure,'Return must recover the full departure pose')
   await p.emulateMedia({reducedMotion:'reduce'})
+  await p.goto('about:blank')
+  await p.goto(url+'#112')
+  await click('join')
+  await p.waitForFunction(()=>state)
+  assert.deepEqual(await val(()=>state),[1,1,0],'Summer must suppress snow in legacy invitations')
+  await p.clock.setFixedTime(new Date(Date.UTC(2026,0,15,3)))
   for(const [ticket,expected] of [['011',[0,1,1]],['011-70',[0,1,1,70]],['112',[1,1,2]],['200',[2,0,0]]]){
    await p.goto('about:blank')
    await p.goto(url+'#'+ticket)

@@ -6,3 +6,9 @@ node_modules/
 /examples/
 /assets/images/characters/*
 !/assets/images/characters/fjord-cushion.png
+/dist/
+/Elsewhere.html
+
+# Runtime media are delivered separately.
+/assets/
+/*.zip

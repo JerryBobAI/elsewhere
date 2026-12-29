@@ -8,7 +8,25 @@ function postcardText(ctx,...args){
 function setupPostcard(preview){
  const frozen=[...state]
  const [scene,night,weather,,,,kind]=frozen
- const art=scene===4?soundscapeCards[kind]:null
+ const shore=scene===4&&!unlocated(frozen)&&naturalShore(frozen)
+ // Keep the image, caption and sound on the same local view. Anonymous
+ // invitations carry only the generic environment, never the local lookup.
+ const look=scene===4&&!unlocated(frozen)?pointLook(frozen):null
+ const local=look&&((isProvence(frozen)?vistas.provence:vistas[look])?.card||{
+  sea:kind==='lake'&&['水上听风','想和你一起听水面上的风浪。','#c7eeff'],
+  mossland:['苔原听风','想和你听风吹过苔原。','#e5f8b8'],
+  dryScrub:['灌丛听风','风从低矮的灌丛间吹过。','#ffdeae'],
+  sandveld:['沙地灌丛','一起听风掠过干草。','#ffdeae'],
+  dryPlain:['旷野听风','把平原上的风捎给你。','#ffdeae'],
+  tidalCreek:['红树林边','潮水在树根旁轻轻起落。','#d1eeff'],
+  tundraMarsh:['湿地浅水','陪我听浅水边的风。','#bdeeee'],
+  tundraCoast:['岩岸听风','听风从水面吹来。','#d1eeff'],
+  broadleaf:['阔叶林间','想和你听树梢上的风。','#d6f2c3'],
+  openFields:['田野时光','在田地边听一阵风。','#ffe6a1'],
+  shoal:['浅海听浪','送你一阵浅海的浪声。','#c7eeff']
+ }[look])
+ const art=local||(shore?['岸边听风','听风吹过水面。','#d1eeff']:scene===4?soundscapeCards[kind]:null)
+ const localSoundLabel=local&&pointSoundPlan(frozen)?.label
  const note=$('cardNote'),caption=box.querySelector('figcaption span:last-child')
  if(art)note.value=art[1]
  const date=new Date(),pad=n=>String(n).padStart(2,'0')
@@ -18,7 +36,7 @@ function setupPostcard(preview){
  const defaultLine=art?art[1]:[
   ['一起看看东京的天际线。','想和你听一场东京的雨。','东京下雪了，想给你看看。'][weather],
   '给你留了一个炉边的位置。',
-  night?'想和你在屋檐下听一夜虫鸣。':'想和你在树荫下坐一会儿。'
+  porchSeason==='summer'&&!weather?(night?'想和你在屋檐下听一夜虫鸣。':'想和你在树荫下坐一会儿。'):'想和你在廊下坐一会儿。'
  ][scene]
  const accent=art?art[2]:[['#ffe1b4','#ffdcaa'],['#d4eeff','#ffe2bf'],['#fff0b9','#ffdc91']][scene][night]
  // Shared left margin for every scene and both editions.
@@ -52,13 +70,18 @@ function setupPostcard(preview){
  let ready=false,sharing=false,writing=!!profile.script
  name.value=profile.signature
  const padState=signaturePad(ink,clear,draw,profile.script)
+ const cardDraft=()=>JSON.stringify([note?.value,name.value,padState.points])
+ let savedCard=cardDraft()
+ draftChecks.push(()=>cardDraft()!==savedCard&&'明信片上的签名或寄语尚未保存。')
+ compactAction(clear,'清空')
+ compactAction(hand,writing?'打字':'手写')
  if(writing)update()
  function draw(){
   if(!ready)return
   const line=art?note.value.trim():defaultLine
   const privateCard=art&&!sharing&&!unlocated(frozen)
   const heading=art&&!privateCard?art[0]:title
-  const detail=art?(privateCard?pointCoords(frozen):pointSite(frozen)[5]+'  ·  模拟声景'):locationText
+  const detail=art?(privateCard?pointCoords(frozen):(localSoundLabel||(shore?'岸边风声与水声':pointSite(frozen)[5]))+'  ·  模拟声景'):locationText
   if(art)caption.textContent=privateCard?'含精确坐标':'未附地点'
   g.save()
   g.drawImage(base,0,0)
@@ -104,7 +127,7 @@ function setupPostcard(preview){
   keep.setAttribute('aria-pressed',!sharing);share.setAttribute('aria-pressed',sharing)
   editor.inert=!sharing;editor.classList.toggle('expanded',sharing)
   name.hidden=writing;ink.hidden=clear.hidden=!writing
-  hand.textContent=writing?'打字':'手写'
+  compactAction(hand,writing?'打字':'手写')
   save.querySelector('strong').textContent='保存'+(sharing?'分享版':'收藏版')
   draw()
  }
@@ -116,6 +139,7 @@ function setupPostcard(preview){
  save.onclick=()=>{
   const a=document.createElement('a')
   a.href=preview.src;a.download='Elsewhere-'+(sharing&&art?art[0]:title)+'-'+(sharing?'分享版':'收藏版')+'.jpg';a.click()
+  if(sharing)savedCard=cardDraft()
  }
  function prepare(){
   if(!preview.isConnected||!box.open)return
@@ -132,8 +156,9 @@ function setupPostcard(preview){
  }
  if(art){
   // Freeze once at the requested exposure, never export the loading thumbnail.
-  const img=pointArt[kind]&&pointImage(kind,night,true)
-  if(img&&!img.complete)img.ready.then(prepare)
+  const look=pointLook(frozen),season=pointSeason(frozen)
+  const img=pointArt[kind]&&pointImage(look,night,true,weather,season,seasonalPlate(look,weather,season,frozen))
+  if(img&&!img.naturalWidth)img.ready.then(prepare)
   else prepare()
   return
  }

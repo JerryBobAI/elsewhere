@@ -1,43 +1,80 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../assets/images/brand/elsewhere.svg"><title>Elsewhere · 此刻，在别处</title>
 <link rel="stylesheet" href="ui/styles.css">
 <link rel="stylesheet" href="ui/explore.css">
+<link rel="stylesheet" href="ui/local-now.css">
 <link rel="stylesheet" href="ui/profile.css">
-<main><canvas id="stars"></canvas><header><b class="wordmark"><img src="../assets/images/brand/elsewhere-sail.png" alt="">Elsewhere</b><div><button id="orbitSound" aria-label="声音" aria-pressed="false"></button><button id="saved" aria-label="我的地方" title="我的地方"></button><button id="settings" aria-label="个人设置" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0" stroke-linecap="round"/></svg></button></div></header>
+<link rel="stylesheet" href="ui/long-listen.css">
+<link rel="stylesheet" href="ui/residences.css">
+<main><canvas id="stars"></canvas><header><b class="wordmark"><img src="../assets/images/brand/elsewhere-sail.png" alt=""><span lang="zh-CN">在别处</span><span lang="en">Elsewhere</span></b><div><button id="homeJourney" aria-haspopup="dialog" aria-label="旅行短片" title="制作 45 秒旅行短片"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 9h19v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2zM2.5 9l-.6-2.6a1.6 1.6 0 0 1 1.25-1.9l15.3-3a1.6 1.6 0 0 1 1.9 1.25l.5 2.4zM7 4l3.6 3.3M13 2.8l3.6 3.3"/><path d="M10 11.8v6.4l5.3-3.2z" fill="currentColor" stroke="none"/></svg></button><button id="orbitSound" aria-label="声音" aria-pressed="false"></button><button id="saved" aria-label="我的地方" title="我的地方"></button><button id="settings" aria-label="设置" title="设置" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9.7 2h4.6l.6 2.6 1.9 1.1 2.6-.7 2.3 4-2 1.9v2.2l2 1.9-2.3 4-2.6-.7-1.9 1.1-.6 2.6H9.7l-.6-2.6-1.9-1.1-2.6.7-2.3-4 2-1.9v-2.2L2.3 9l2.3-4 2.6.7 1.9-1.1z"/><circle cx="12" cy="12" r="3.3"/></svg></button></div></header>
 <div id="earth"><canvas id="sphere" width="900" height="900"></canvas></div>
-<span id="globeLimit" role="status"></span><button hidden id="overview">↙　缩回全景</button>
+<span id="globeLimit" role="status"></span><button hidden id="overview" aria-label="缩回全景">↙　缩回全景</button>
 <article>
 <div class="lead"><div class="intro">
   <small>世界声景</small>
   <h1>此刻，<span>你想在哪里？</span></h1>
-  <p id="probeHint" role="status">风雪、蝉鸣，还有东京的雨。</p>
+  <p class="soundLine"><span>炉火、微风，还有东京的雨。</span><span id="probeHint" role="status">悬停试听</span></p>
 </div>
-<div id="homeRow"><button id="pointEntry">⊕　地球选点</button><button id="homeEntry">◎　我在这里</button><button hidden id="homeEdit">更改位置</button></div></div>
-<section class="destinations" aria-labelledby="placesTitle">
+<div class="homeActions"><div id="homeRow"><button id="pointEntry">⊕　地球选点</button><button id="homeEntry">◎　我在这里</button><button hidden id="homeEdit">更改位置</button></div>
+<div id="discover" role="group" aria-label="探索声景">
+ <button data-mode="rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1A4 4 0 1 1 19 15M9 13l-2 5m7-5-3 8m7-4-1 3"/></svg><span>赏雨</span></button>
+ <button data-mode="wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a3 3 0 1 1-3 3"/></svg><span>听风</span></button>
+ <button data-mode="mountain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 4l5 9 3-5 5 11ZM7 10l3 2 2-3"/></svg><span>望山</span></button>
+ <button data-mode="forest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 12h3l-4 6h14l-4-6h3ZM9 18v4M16 6l5 7h-3l4 5h-3"/></svg><span>入林</span></button>
+ <button data-mode="sunrise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 7V2m-2 2 2-2 2 2M3 8l2 2m16-2-2 2"/></svg><span>日出</span></button>
+ <button data-mode="snow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M4 11l4-1-1-4m10 12-1-4 4-1M3.34 17L20.66 7M4 13l4 1-1 4M17 6l-1 4 4 1"/></svg><span>看雪</span></button>
+ <button data-mode="brook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13q8 0 0 4l-9 4q-8 4 0 4h14M3 10h4m10 4h4"/></svg><span>听溪</span></button>
+ <button data-mode="sea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9q2-3 5 0t5 0 5 0 5 0M2 14q2-3 5 0t5 0 5 0 5 0M2 19q2-3 5 0t5 0 5 0 5 0"/></svg><span>观海</span></button>
+ <button data-mode="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c0 6 2 9 8 9-6 0-8 3-8 9 0-6-2-9-8-9 6 0 8-3 8-9ZM19 2v6m-3-3h6m-3 11v4m-2-2h4"/></svg><span>观星</span></button>
+ <button data-mode="sunset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 2v5m-2-2 2 2 2-2M3 8l2 2m16-2-2 2"/></svg><span>日落</span></button>
+ <button data-mode="random"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3.5M14 9c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>随机降落</button>
+</div></div></div>
+<section class="destinations" aria-label="选择去处">
   <div class="placesHeading">
-    <h2 id="placesTitle">精选声景</h2>
-    <small id="holdHint"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7v2m3-6v10m3-12v14m3-11v8m3-5v2"/></svg><span>悬停试听</span></small>
+    <div id="destinationTabs" role="tablist" aria-label="去处类别">
+      <button id="placesTitle" role="tab" aria-controls="list" aria-selected="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h3v9H6a3 3 0 0 1-3-3zM21 14a2 2 0 0 0-2-2h-3v9h2a3 3 0 0 0 3-3z"/></svg>精选声景
+      </button>
+      <button id="dreamTitle" role="tab" aria-controls="dreamPanel" aria-selected="false" tabindex="-1">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v11h5v-7h4v7h5V9"/></svg>梦想住所
+      </button>
+    </div>
   </div>
-  <div id="list"></div>
+  <div id="list" role="tabpanel" aria-labelledby="placesTitle"></div>
+  <div id="dreamPanel" role="tabpanel" aria-labelledby="dreamTitle" hidden>
+    <div id="dreams"></div>
+  </div>
 </section>
 </article></main>
 <div id="view"><canvas id="fx"></canvas></div>
-<section id="player" hidden><header><button id="back">地球</button><div><button id="heart" aria-label="收藏"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 17S2 12 2 7.1C2 2.7 7.2 1.4 10 5c2.8-3.6 8-2.3 8 2.1C18 12 10 17 10 17Z"/></svg></button> <button id="invite" aria-label="分享这一刻" data-hint="分享这一刻"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12V2m-4 4 4-4 4 4M5 9H3v8h14V9h-2"/></svg></button><button id="soundToggle" aria-label="声音" aria-controls="soundBar" aria-expanded="false" data-hint="声音"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="silent" d="m16 10 5 5m0-5-5 5"/></svg></button></div></header>
-<nav id="soundBar" aria-label="声音控制"><button id="play"></button><input type="range" id="vol" aria-label="音量" value="50"><output id="volumeValue" for="vol">50%</output></nav><button hidden id="grip" aria-label="打开窗户" aria-description="左右拖动调节开度，点击开合"><span aria-hidden="true"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l-4 4 4 4"/><path d="M14 5l4 4-4 4"/></svg></span></button>
+<section id="player" tabindex="-1" aria-labelledby="place" hidden><header><button id="back" title="返回地球" aria-label="返回地球">地球</button><div><button id="heart" aria-label="收藏"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 17S2 12 2 7.1C2 2.7 7.2 1.4 10 5c2.8-3.6 8-2.3 8 2.1C18 12 10 17 10 17Z"/></svg></button> <button id="invite" aria-label="分享这一刻" data-hint="分享这一刻"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12V2m-4 4 4-4 4 4M5 9H3v8h14V9h-2"/></svg></button><button id="soundToggle" aria-label="声音" aria-controls="soundBar" aria-expanded="false" data-hint="声音"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="silent" d="m16 10 5 5m0-5-5 5"/></svg></button></div></header>
+<nav id="soundBar" aria-label="声音控制"><button id="play"></button><input type="range" id="vol" aria-label="音量" value="100" style="--level:100%"><output id="volumeValue" for="vol">100%</output></nav><button hidden id="grip" aria-label="打开窗户" aria-description="左右拖动调节开度，点击开合"><span aria-hidden="true"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l-4 4 4 4"/><path d="M14 5l4 4-4 4"/></svg></span></button>
 <button hidden id="pageTurn" aria-label="翻一页书"></button>
 <button hidden id="fanAction" aria-label="摇一摇蒲扇"></button>
 <button hidden id="visitor"></button>
 <button hidden id="reader" aria-label="和读书的另一个我打个招呼"></button>
 <div id="notice" role="status"></div>
 <div hidden id="immersionHint" role="status"></div>
-<footer><div><div class="conditions"><div><button id="light"></button><button id="sky"></button></div></div><h2 id="place"></h2><small class="location"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 10c0 5.4-8 12-8 12S4 15.4 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="credit">AI 构景 · 合成声景</span></small></div>
+<footer><div><div class="conditions"><div><button id="light"></button><button id="sky"></button><button id="seasonButton" hidden>季节</button></div></div><h2 id="place"></h2><small class="location"><span class="geoLabel"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 10c0 5.4-8 12-8 12S4 15.4 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="credit">AI 构景 · 合成声景</span></span><button id="localTime" hidden aria-haspopup="dialog"></button></small></div>
 <div class="deck"><div class="angles"><button hidden id="windowToggle" aria-label="开窗程度" aria-controls="pane" aria-expanded="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V4h18v16M2 20h20M12 4v16M9 11v2m6-2v2"/></svg></button><button hidden id="companions"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="7" r="4"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 9h7"/><path class="plus" d="M19.5 5.5v7"/></svg><span>隐藏人物</span></button><button hidden id="look"></button></div><label id="pane">开窗 <input type="range" value="0" id="slide" style="--level:0%" aria-label="推开窗户"><output id="amount">0%</output></label></div></footer></section>
-<div id="air" hidden><i></i><i></i><button id="skipTrip">跳过</button></div>
+<div id="air" hidden><canvas id="mist" aria-hidden="true"></canvas><img id="cloudTexture" src="../assets/images/transitions/cloud-mist.webp" alt=""><img alt=""><button id="skipTrip">跳过</button></div>
 <dialog aria-labelledby="boxTitle" id="box"></dialog>
 <script>
 const files=["../assets/images/scenes/tokyo-night.png","../assets/images/scenes/fjord-day.png","../assets/images/scenes/jiangnan-day.png"]
 const $=s=>document.getElementById(s),data=[
 ['东京雨夜','日本 · 电车与雨声',140,36,1,1],
 ['峡湾木屋','挪威 · 风雪与炉火',7,61,0,2],
-['江南夏日','中国 · 蝉鸣与微风',120,29,0,0]]
-const images=data.map((d,i)=>{let a=new Image;a.src=files[i];return a})
-</script><script src="scenes/tokyo.js"></script><script src="scenes/landscapes.js"></script><script src="scenes/reader.js"></script><script src="scenes/guests.js"></script><script src="scenes/home.js"></script><script src="ui/postcard.js"></script><script src="ui/profile.js"></script><script src="ui/pins.js"></script><script src="ui/audition.js"></script><script src="ui/invitation.js"></script><script src="scenes/places.js"></script><script src="scenes/regions.js"></script><script src="scenes/point-art.js"></script><script src="scenes/cover.js"></script><script src="scenes/points.js"></script><script src="scenes/globe.js"></script><script src="app.js"></script></html>
+['江南廊下','中国 · 田野与微风',120,29,0,0]]
+const webAssets=null
+function sceneImage(){
+ const image=new Image()
+ if(webAssets)image.crossOrigin='anonymous'
+ return image
+}
+function featuredPlate(url){
+ const image=sceneImage()
+ if(webAssets)image.dataset.source=url
+ else image.src=url
+ return image
+}
+const images=files.map(featuredPlate)
+</script><script src="scenes/studies.js"></script><script src="scenes/tokyo.js"></script><script src="scenes/landscapes.js"></script><script src="scenes/reader.js"></script><script src="scenes/guests.js"></script><script src="vendor/tz.js"></script><script src="ui/local-now.js"></script><script src="scenes/home.js"></script><script src="ui/postcard.js"></script><script src="ui/profile.js"></script><script src="ui/pins.js"></script><script src="ui/audition.js"></script><script src="ui/invitation.js"></script><script src="scenes/places.js"></script><script src="scenes/regions.js"></script><script src="scenes/regional-art.js"></script><script src="scenes/local-details.js"></script><script src="scenes/room-views.js"></script><script src="scenes/shelters.js"></script><script src="scenes/point-art.js"></script><script src="scenes/cover.js"></script><script src="ui/place-search.js"></script><script src="scenes/atlas.js"></script><script src="scenes/points.js"></script><script src="scenes/manor.js"></script><script src="scenes/residences.js"></script><script src="scenes/cabin-walks.js"></script><script src="scenes/manor-life.js"></script><script src="scenes/stay-elements.js"></script><script src="scenes/stay-hearth.js"></script><script src="scenes/stay-life.js"></script><script src="scenes/westlake.js"></script><script src="scenes/stay-variants.js"></script><script src="ui/discover.js"></script><script src="scenes/globe-gpu.js"></script><script src="scenes/globe.js"></script><!-- weather plates --><script src="ui/film.js"></script><script src="app.js"></script><script src="ui/long-listen.js"></script><script src="ui/stay-plates.js"></script><script src="ui/residences.js"></script></html>

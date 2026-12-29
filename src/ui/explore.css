@@ -1,15 +1,18 @@
 /* The flight camera reads the absolute center of #earth relative to main. */
 main {
+  -webkit-user-select:none;
+  user-select:none;
   --edge: max(3.5vw, (100vw - 1760px)/2, env(safe-area-inset-left), env(safe-area-inset-right));
   --mast: max(90px, 11svh, env(safe-area-inset-top) + 62px);
   --card: clamp(135px, 19svh, 240px);
   --foot: max(2.8svh, 20px, env(safe-area-inset-bottom));
-  --stage: max(360px, 100svh - var(--mast) - var(--card) - var(--foot) - 56px);
+  --stage: max(140px, 100svh - var(--mast) - var(--card) - var(--foot) - 56px);
   --center: calc(var(--mast) + var(--stage)/2);
   --east: min(70%, 50% + 345px);
   background: radial-gradient(ellipse 48% 68% at var(--east) var(--center), #15466a 0%, #092036 51%, transparent 86%),
               linear-gradient(120deg,#0a1929,#040c17 60%);
 }
+main :is(input,textarea,[contenteditable="true"]){-webkit-user-select:text;user-select:text}
 main header {
   inset: max(16px, env(safe-area-inset-top), (var(--mast) - 48px)/2) var(--edge) auto;
 }
@@ -43,63 +46,99 @@ main #homeRow {
   max-width:42vw;
   margin:0;justify-content:start;flex-wrap:wrap;
 }
-main #homeEntry {padding-inline:17px}
+main #homeEntry {padding-inline:17px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+main #homeRow:has(#homeEdit:not([hidden])){flex-wrap:nowrap}
+@media(max-width:420px){
+  main #homeRow:has(#homeEdit:not([hidden])) button{font-size:13px;padding-inline:7px}
+}
 main #homeEntry[data-listening] {border-color:currentColor;background:#abffe522}
-.destinations {position:relative;padding-top:56px}
-.placesHeading {position:absolute;top:0;left:0;display:flex;align-items:center;gap:12px}
-#holdHint {color:#bdcfde;letter-spacing:.04em;white-space:nowrap}
-#holdHint:not([hidden]) {display:inline-flex;align-items:center;gap:5px}
-#placesTitle {margin:0;font:500 16px/40px system-ui;letter-spacing:.14em}
-#list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,30px)}
+/* Transparent globe hit discs can extend past the rim on short screens.
+   Only visible buttons in the article accept input above them. */
+.destinations,.homeActions {position:relative;z-index:3}
+.destinations {padding-top:56px}
+.placesHeading {position:absolute;top:0;left:0;display:flex;align-items:center;gap:clamp(24px,3.5vw,56px)}
+#destinationTabs{display:flex;gap:clamp(10px,2vw,24px)}
+#destinationTabs button{
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  position:relative;padding:0 3px;height:44px;border-radius:6px;background:none;
+  font:500 clamp(14px,3.8vw,16px)/1.4 system-ui;letter-spacing:.04em;color:#bdcedc
+}
+#destinationTabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#destinationTabs button[aria-selected=true]{color:var(--gold)}
+@media(hover:hover){
+ #destinationTabs button[aria-selected=false]:hover{color:white}
+}
+#list #recent{max-width:calc(100% - 374px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list {overflow-x:hidden;overscroll-behavior-x:none;pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,30px)}
 #list #recent {
+  display:block;
   position:absolute;inset:-2px 0 auto auto;min-height:44px;width:auto;font-size:14px;
   color:var(--gold);padding:8px 12px;border:0;border-radius:24px;
 }
-#list .row:not(#recent) {
-  position:relative;isolation:isolate;overflow:hidden;align-items:end;justify-content:space-between;
+:is(#list,#dreams) .row:not(#recent) {
+  position:relative;isolation:isolate;overflow:hidden;outline-offset:-4px;align-items:end;justify-content:space-between;
   height:var(--card);border-radius:17px;border:1px solid #d2e7ff30;
   padding:clamp(16px,1.7vw,28px);gap:8px;font-size:0;background:#112136;
 }
-#list .row img,#list .row:not(#recent)::before {
+:is(#list,#dreams) .row img,:is(#list,#dreams) .row:not(#recent)::before {
   position:absolute;inset:0;width:100%;height:100%;border-radius:0;z-index:-2;object-fit:cover;
 }
-#list .row:not(#recent)::before {
+:is(#list,#dreams) .row:not(#recent)::before {
   content:"";z-index:-1;background:linear-gradient(0deg,#031020e6,transparent 89%),linear-gradient(90deg,#06142655,transparent);
 }
-#list .row span {font:500 clamp(20px,1.6vw,28px)/1.3 "Songti SC",STSong,serif;letter-spacing:.06em}
-#list .row em {font:400 13px/1.5 system-ui;letter-spacing:.045em;color:#e1ebf5}
-#list .row:not(#recent)::after {content:"↗";font:20px/1 system-ui;padding:6px;color:#fffc}
-#list .row:is(:hover,:focus-visible) {border-color:var(--gold)}
+:is(#list,#dreams) .row span {font:500 clamp(20px,1.6vw,28px)/1.3 "Songti SC",STSong,serif;letter-spacing:.06em}
+:is(#list,#dreams) .row em {font:400 13px/1.5 system-ui;letter-spacing:.045em;color:#e1ebf5}
+:is(#list,#dreams) .row:not(#recent)::after {content:"↗";font:20px/1 system-ui;padding:6px;color:#fffc}
+:is(#list,#dreams) .row:is(:hover,:focus-visible:not([data-dialog-return])) {border-color:var(--gold)}
 @media (prefers-reduced-motion:no-preference) {
-  #list .row img {transition:transform .6s cubic-bezier(.18,.65,.25,1),filter .3s ease}
-  #list .row:is(:hover,:focus-visible) img {transform:scale(1.055)}
+  :is(#list,#dreams) .row img {transition:transform .6s cubic-bezier(.18,.65,.25,1),filter .3s ease}
+  :is(#list,#dreams) .row:is(:hover,:focus-visible:not([data-dialog-return])) img {transform:scale(1.055)}
 }
 @media (max-width:960px) {
   main {--edge:max(3.5vw,env(safe-area-inset-left),env(safe-area-inset-right));--east:73%}
-  #list .row em {font-size:12px;letter-spacing:0}
+  :is(#list,#dreams) .row em {font-size:12px;letter-spacing:0}
   .intro p {max-width:38vw;letter-spacing:0}
 }
 @media(max-width:760px),(max-aspect-ratio: 4/5) {
   main {--mast:max(78px,env(safe-area-inset-top) + 60px);--edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right));
-    --east:50%;--ball:min(70vw,35svh,420px);--center:calc(var(--mast) + 101px + var(--ball)/2);
-    --card:clamp(78px,10svh,125px);--foot:max(22px,env(safe-area-inset-bottom))}
+    --east:50%;--intro:clamp(76px,12svh,110px);
+    --ball:clamp(136px,100svh - var(--mast) - var(--intro) - 160px - 56px - var(--card) - var(--foot),min(78vw,440px));
+    --center:calc(var(--mast) + var(--intro) + var(--ball)/2);
+    --card:clamp(96px,17svh,184px);--foot:max(12px,env(safe-area-inset-bottom))}
   .wordmark {font-size:clamp(20px,5.8vw,29px);gap:7px}
   .wordmark img {width:clamp(30px,8vw,42px);height:auto}
   main #earth {width:var(--ball)}
   .lead {display:block;min-height:0}
-  .intro {height:calc(125px + var(--ball));text-align:center}
+  .intro {height:calc(var(--intro) + var(--ball) + 18px);text-align:center}
   .intro h1 {margin:0 0 6px;font-size:clamp(24px,7vw,36px)}
   .intro p {max-width:100%;font-size:13px;margin:0}
   .intro small {display:none}
   .intro h1 span {display:inline}
   main #homeRow {max-width:none;justify-content:center;margin-bottom:10px}
-  .destinations {padding-top:46px}
-  #list {grid-template-columns:1fr;gap:10px}
-  #list .row:not(#recent) {align-items:center;border-radius:12px;padding:12px 18px}
-  #list .row:not(#recent)::before {background:linear-gradient(90deg,#031020e6, #03102038 72%,#03102080)}
-  #list .row span {font-size:18px}
-  #list .row em {margin-top:3px}
+  #list {gap:clamp(8px,1.6vw,14px)}
+  :is(#list,#dreams) .row:not(#recent) {align-items:center;border-radius:12px;padding:12px 18px}
+  :is(#list,#dreams) .row:not(#recent)::before {background:linear-gradient(90deg,#031020e6, #03102038 72%,#03102080)}
+  :is(#list,#dreams) .row span {font-size:18px}
+  :is(#list,#dreams) .row em {margin-top:3px}
   #list #recent {padding-inline:5px;font-size:13px}
+}
+@media(max-height:680px) and (min-width:761px){
+  .intro h1{margin:8px 0;font-size:clamp(26px,6svh,40px)}
+  .lead{gap:10px}
+}
+/* Leave room for the same preview hint beside either tab and both 44px arrows. */
+@media(max-width:520px){
+  .placesHeading{gap:16px}
+  #destinationTabs button{font-size:14px;letter-spacing:0;gap:4px;padding:0 1px}
+  #destinationTabs svg{width:16px;height:16px}
+  #list #recent{max-width:calc(100% - 236px)}
+}
+@media(max-width:359px){
+  .placesHeading{gap:clamp(9px,100vw - 311px,16px)}
+  #destinationTabs{gap:8px}
+  #destinationTabs button{font-size:13px;gap:3px;padding:0}
+  #destinationTabs svg{width:14px;height:14px}
+  #list #recent{max-width:calc(100% - 210px);font-size:12px;padding-inline:1px}
 }
 @media(max-width:365px){
   main {--edge:12px}
@@ -112,8 +151,8 @@ main #saved::before {display:block;width:18px;height:18px}
 main #orbitSound::before,
 #orbitSound[aria-pressed=true] .silent,
 #orbitSound[aria-pressed=false] .waves {display:none}
-.pin,#list .row,#homeEntry[aria-description] {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#list .row img {pointer-events:none}
+.pin,:is(#list,#dreams) .row,#homeEntry[aria-description] {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+:is(#list,#dreams) .row img {pointer-events:none}
 
 .previewMark {
   position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;
@@ -124,13 +163,12 @@ main #orbitSound::before,
 .previewMark i:nth-child(2) {height:12px}
 .previewMark i:nth-child(3) {height:17px}
 .previewMark i:nth-child(4) {height:10px}
-.previewMark[data-pending]::after {content:"按空格试听";font:500 12px/1.3 system-ui;margin-left:5px}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
   .previewMark {position:static;flex:none}
-  #list .row:not(#recent)::after {padding:0;font-size:17px}
+  :is(#list,#dreams) .row:not(#recent)::after {padding:0;font-size:17px}
 }
 .row[data-listening] .previewMark {color:var(--gold);background:#041323e0}
-#list .row[data-listening] img {filter:brightness(1.16)}
+:is(#list,#dreams) .row[data-listening] img {filter:brightness(1.16)}
 @media(prefers-reduced-motion:no-preference) {
   .row[data-listening] .previewMark i {animation:previewWave .76s ease-in-out infinite alternate}
   .row[data-listening] .previewMark i:nth-child(2) {animation-delay:-.43s}
@@ -139,10 +177,14 @@ main #orbitSound::before,
   .row[data-listening] .previewMark i:nth-child(5) {animation-delay:-1s}
 }
 @keyframes previewWave {from {height:4px} to {height:17px}}
-#list .row[data-listening]:not(#recent) {border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+:is(#list,#dreams) .row[data-listening]:not(#recent) {border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 #list #recent[data-listening] {background:#ffdeac20}
-#probeHint {line-height:1.55}
-#probeHint[data-listening] {color:var(--gold);letter-spacing:0}
+.soundLine {display:inline-flex;align-items:center;gap:clamp(6px,1vw,14px);line-height:1.55}
+.soundLine > :first-child {white-space:nowrap}
+#probeHint {padding-left:clamp(8px,1vw,14px);border-left:1px solid #bdcfde55;color:var(--gold);font-size:max(12px,.9em);letter-spacing:0;line-height:1.2;text-wrap:balance}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .intro .soundLine {width:min(100%,22em);text-align:left}
+}
 
 .arrival canvas {display:block;position:static;width:100%;height:auto;border-radius:12px}
 .arrival h3 {text-wrap:balance;font:500 clamp(18px,5.4vw,21px)/1.5 "Songti SC",STSong,serif;margin:19px 0 6px}
@@ -153,6 +195,12 @@ main #orbitSound::before,
 #pointEntry {color:var(--gold);border:1px solid #ffdeac69;background:#ffdeac0d}
 #pointEntry:hover {background:#ffdeac21}
 #pointMarker {pointer-events:none}
+#pointMarker.destination::before{scale:calc(1 + .55 * var(--pulse,0))}
+#pointMarker.destination::after{
+ content:"";position:absolute;inset:-10px;border-radius:50%;
+ background:radial-gradient(circle,transparent 10%,#ffd188a6 24%,#ffb64b40 46%,transparent 70%);
+ opacity:var(--pulse,0);scale:calc(.65 + .35 * var(--pulse,0))
+}
 
 /* The preview and the flight use the same scene, with independent canvases. */
 #box:has(#pointForm){
@@ -260,16 +308,17 @@ main #orbitSound::before,
  #pointForm.pointBrowse .pointVista{grid-row:1/5}
  #pointForm.pointDirect{grid-template-rows:auto auto;grid-template-columns:46% 1fr;align-items:center}
  #pointForm.pointDirect .pointVista{grid-row:1/3;height:225px}
- #pointForm.pointDirect #pointMatch{align-self:end}
+ #pointForm.pointDirect .pointInfo{align-self:end}
  #pointForm.pointDirect .pointActions{align-self:start}
  #box:has(.pointDirect) .closeDialog{left:auto;right:12px}
 }
 
-body:not(.flying) main.expanded #earth {
+body:not(.flying) main:is(.expanded,.rebounding) #earth {
+  will-change:transform;
   transform:translate(-50%,-50%) translate(var(--orbit-x),var(--orbit-y)) scale(var(--orbit-scale));
 }
-.expanded .pin {scale:var(--orbit-inverse)}
-main.expanded article {visibility:hidden;opacity:0}
+:is(.expanded,.rebounding) .pin {scale:var(--orbit-inverse)}
+main article :is(.intro,#homeRow,#discover,.destinations)[inert] {visibility:hidden;opacity:0}
 main.expanded header {pointer-events:none;text-shadow:0 1px 6px #000}
 main.expanded header button {pointer-events:auto;background:#071829bf}
 main #overview {
@@ -277,19 +326,337 @@ main #overview {
   padding:11px 19px;min-height:44px;white-space:nowrap;
   background:#071829cf;border:1px solid #ffffff40;border-radius:32px;
 }
+main #overview.byHeader{
+ position:absolute;left:var(--return-x);top:var(--return-y);bottom:auto;transform:translate(-50%,-50%);
+}
+main #overview.byHeader.compact{width:44px;height:44px;padding:0;font-size:0}
+#overview.byHeader.compact svg{display:block;margin:auto}
 :is(.inside,.flying) #overview {visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
- body:not(.flying) main article {transition:opacity .2s,visibility .2s}
+ body:not(.flying) main article :is(.intro,#homeRow,#discover,.destinations) {transition:opacity .16s,visibility .16s}
 }
 
 /* Keep saved anchors compact. Hit regions and keyboard focus use the globe pin. */
 button.memoryPin span{color:var(--gold)}
-button.memoryPin:is(:hover,:focus-visible) span{color:white}
+button.memoryPin:is(:hover,:focus-visible:not([data-dialog-return])) span{color:white}
 button.memoryPin::before{inset:11px;background:#162937;box-shadow:0 0 0 1px #ffdeacbb,0 2px 8px #0009}
 button.memoryPin b{position:absolute;pointer-events:auto;inset:11px auto auto 50%;transform:translateX(-50%);min-width:22px;padding:0 4px;border-radius:12px;background:#162937;color:var(--gold);font:600 14px/22px system-ui;letter-spacing:0;white-space:nowrap}
-button.memoryPin:is(:hover,:focus-visible,:active) b{background:var(--gold);color:#162937}
+button.memoryPin:is(:hover,:focus-visible:not([data-dialog-return]),:active) b{background:var(--gold);color:#162937}
 
 #globeLimit:not(:empty) {
   position:fixed;z-index:3;bottom:calc(var(--foot) + 54px);left:50%;transform:translateX(-50%);
   background:#071829e6;border-radius:22px;padding:9px 17px;pointer-events:none;white-space:nowrap;
+}
+
+
+.pointInfo{min-width:0;color:#c8ddec;text-align:left}
+.matchLine{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#pointForm #matchInfo{width:44px;flex:none;font:19px system-ui;color:var(--gold);padding:0;border:none;margin:-9px -6px -9px 0}
+#pointForm #matchInfo[aria-expanded=true]{background:#ffdeac1a}
+#matchBasis,#artWarning:not(:empty){margin-top:10px;line-height:1.65;font-size:13px}
+#matchBasis{padding:12px 14px;border-radius:12px;background:#071521}
+#artWarning{color:var(--gold)}
+#pointMatch::before{flex:none}
+#pointMatch span span{white-space:nowrap}
+@media(min-width:620px) and (max-height:540px){
+ #pointForm.pointBrowse #matchInfo{margin-block:-5px}
+}
+#pointResult strong{overflow-wrap:anywhere}
+
+/* Search and pinning stay inside the existing point dialog. */
+.pointPicker,.pointCoordinate,.placeLine input{min-width:0}
+.placeLine{display:flex;gap:9px;margin-bottom:12px}
+.placeLine>div{flex:1;min-width:0;display:flex;align-items:center;padding-left:12px;gap:8px;color:#a5bbce;border:1px solid #afcce334;background:#071523;border-radius:12px}
+.placeLine>div:focus-within{border-color:var(--gold)}
+.placeLine svg{flex:none}
+.placeLine input{flex:1;padding:0;border:0;outline:none;background:none;color:white;font-size:16px}
+.placeLine input::placeholder{font-size:14px;color:#9db6c9}
+#pointForm #clearPlace{padding:0;width:40px;flex:none;border:0;font-size:20px;color:#afcce3;background:none}
+#pointForm #refinePin{border-radius:12px;color:var(--gold);background:#ffdeac0d;border-color:#ffdeac52}
+#placeStatus{font-size:13px;color:#b8ccde;line-height:1.6}
+#placeResults{max-height:142px;overflow:auto;overscroll-behavior:contain}
+#pointForm #placeResults button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 4px;text-align:left;overflow-wrap:anywhere;border:0;border-bottom:1px solid #afcce323;background:none;border-radius:0;backdrop-filter:none}
+#pointForm #placeResults button:is(:hover,:focus-visible){color:var(--gold);background:#ffffff0c;outline-offset:-2px}
+#placeResults span{font-size:12px;color:#a5bbce;letter-spacing:0;white-space:nowrap}
+@media(max-height:760px){
+ #pointForm.pointBrowse{row-gap:10px}
+ .placeLine{margin-bottom:8px}
+}
+@media(max-width:370px){
+ #pointForm #refinePin{padding:0 8px;font-size:13px}
+ .placeLine>div{gap:5px;padding-left:8px}
+ #pointForm.pointBrowse .pointVista{height:119px}
+ #pointForm.pointBrowse #pointSamples button canvas,#pointSamples button::before{aspect-ratio:1.2}
+}
+@media(min-width:620px) and (max-height:540px){
+ #pointForm.pointBrowse{row-gap:6px;padding-block:8px}
+ #pointForm.pointBrowse #pointSamples button canvas,#pointSamples button::before{aspect-ratio:1.8}
+ #placeResults{max-height:88px}
+}
+#box:has(#pinEditor){width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden}
+#box:has(#pinEditor)::backdrop{background:none;backdrop-filter:none}
+#box:has(#pinEditor)>:not(#pinEditor),body:has(#pinEditor) main :is(header,#overview,.pin,article){visibility:hidden}
+#box:has(#pinEditor)>#pointForm{display:none}
+#pinEditor{position:absolute;inset:0;text-align:center}
+#pinSurface{position:absolute;inset:0;touch-action:none;cursor:grab}
+#pinSurface:active{cursor:grabbing}
+#pinSurface::before,#pinSurface::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #06132080,0 1px 10px #081524;width:7px;height:7px}
+#pinSurface::after{width:32px;height:32px;background:none;border:2px solid white}
+.pinHint,.pinTools{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#061523df;border:1px solid #ffffff36;border-radius:24px}
+.pinHint{top:max(16px,env(safe-area-inset-top));padding:10px 18px;font-size:14px;pointer-events:none}
+.pinTools{bottom:max(16px,env(safe-area-inset-bottom));padding:12px 14px 9px}
+#pinPosition{display:block;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.pinTools button{min-height:44px;min-width:90px}
+#pinAccept{color:#071523;background:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+ #pinEditor{animation:pin-in .22s ease-out}
+ @keyframes pin-in{from{opacity:0}}
+}
+
+#placeResults small{display:block;font-size:12px;letter-spacing:0;color:#a5bbce;margin-top:3px}
+.pinTools .nudges button{margin:0 3px;padding:0;min-width:44px;font-size:21px;border-color:transparent;background:none}
+.pinTools .nudges button:hover{background:#ffffff18}
+@media(max-height:480px) and (min-width:530px){
+ .pinTools{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:12px;padding:5px 10px}
+ #pinPosition{grid-column:span 2;margin:3px 0 0}
+}
+
+#place[data-distance]::after{content:attr(data-distance);display:inline-block;margin-left:10px;vertical-align:middle;color:#ffebc9;font:500 13px/1.4 system-ui;letter-spacing:.02em}
+
+#discover{display:grid;align-items:center;grid-template-columns:repeat(5,1fr) auto;gap:2px clamp(4px,.8vw,14px);width:max-content;margin-top:10px}
+#discover button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 4px;font-size:14px;color:#c4d7e8;white-space:nowrap}
+#discover button:hover{background:none}
+#discover button:not([data-quiet-hover]):hover,#discover button:not([data-dialog-return]):focus-visible{color:var(--gold)}
+#discover svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#discover [data-mode=rain] svg{stroke:#a0d6fb}
+#discover [data-mode=snow] svg{stroke:#dcf3ff}
+#discover [data-mode=wind] svg{stroke:#99dfcd}
+#discover [data-mode=sunset] svg{stroke:#ffb384}
+.discovery{display:grid;gap:6px;font-size:14px;color:var(--gold)}
+.discoveryRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pointForm .discoveryRow button{white-space:nowrap;color:#e3eff8;min-width:90px;flex:none;font-size:14px}
+#rainSource,#discoveryMessage{color:#afc6db;font-size:13px;line-height:1.6}
+#pointForm:has(.discovery){gap:12px}
+#pointForm:has(.discovery) .pointInfo{min-width:0}
+#view::after,.goldenHour .pointVista::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 70% 40% at 68% 32%,#ffcc798c,#ff804f38 55%,transparent 100%),linear-gradient(#8139634a,#ed815e48 44%,#44194240 90%)}
+.pointVista::before{z-index:1}
+#box:has(.goldenHour) #boxTitle{z-index:2}
+.goldenHour .pointVista::before,#view.goldenHour::after{opacity:.45}
+.goldenHour #pointMap,#view.goldenHour>canvas:first-child{filter:sepia(.12) brightness(.9)}
+@media(prefers-reduced-motion:no-preference){
+ #view::after{transition:opacity 3.2s ease}
+ #view>canvas:first-child{transition:filter 3.2s ease}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #discover{margin:0 0 5px}
+ main .homeActions #homeRow{margin-bottom:3px}
+}
+@media(max-width:370px){
+ #box:has(#pointForm .discovery) #boxTitle{font-size:13px;letter-spacing:0}
+ #pointForm:has(.discovery){gap:9px;--inset:14px}
+ #pointForm:has(.discovery) .pointVista{height:165px}
+ .discoveryRow{gap:7px}
+ #pointForm .discoveryRow button{min-width:78px;padding-inline:8px;font-size:13px}
+ #rainSource,#discoveryMessage{font-size:12px}
+}
+@media(min-width:560px) and (max-width:619px) and (max-height:540px){
+ #pointForm.pointDirect:has(.discovery){padding:14px 16px 14px 0;align-items:center;--inset:16px}
+ #pointForm:has(.discovery) .pointVista{margin:-14px 0;grid-column:1}
+ #pointForm:has(.discovery) .pointVista canvas{position:absolute;inset:0}
+ #pointForm:has(.discovery) #pointTime{font-size:12px;left:var(--inset);right:auto;top:43px}
+ #pointForm:has(.discovery) #pointResult strong{font-size:19px}
+}
+@media(min-width:560px) and (max-height:540px){
+ #pointForm.pointDirect:has(.discovery){grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px 16px}
+ #pointForm:has(.discovery) .pointVista{grid-row:1/4;height:auto;align-self:stretch;min-height:225px}
+ #box:has(.discovery) .closeDialog{left:calc(40% - 58px);right:auto}
+}
+
+
+html:lang(zh) .wordmark [lang=en],html:not(:lang(zh)) .wordmark [lang=zh-CN] {display:none}
+html:lang(zh) .wordmark {font-family:"Songti SC",STSong,serif;letter-spacing:.12em}
+
+#dreams .row img {object-position:50% 55%}
+
+#box:has(#manorPanel){width:min(92vw,760px)}
+#manorPanel{display:grid;gap:14px;padding:4px 0}
+#manorPanel>div{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#manorPanel .manorSpaces{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:5px}
+#manorPanel .manorSpaces small{display:block;font-size:12px;opacity:.82;margin-bottom:3px}
+#manorPanel .manorSpaces button:disabled{opacity:1;cursor:default}
+#manorPanel .manorLife{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#manorPanel button{min-height:44px;border:1px solid #fff2;border-radius:13px;background:#ffffff08;color:inherit;font:inherit;font-size:14px;padding:0;overflow:hidden}
+#manorPanel img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#manorPanel span{display:block;padding:9px 0}
+#manorPanel button:hover{background:#ffffff16}
+#manorPanel button[aria-pressed=true]{border-color:#efd29b;background:#e5b46922;color:#ffe4b3}
+#manorPanel button:focus-visible{outline:2px solid white;outline-offset:2px}
+#manorPanel p{margin:0;font-size:13px;text-align:center;color:#d7dce2}
+@media(max-width:620px){
+ #manorPanel button{font-size:13px}
+ #manorPanel>div{gap:6px}
+}
+
+
+@media(orientation:portrait) and (max-height:600px){
+ main{--mast:max(62px,env(safe-area-inset-top) + 48px);--intro:62px;--card:88px}
+ main header{top:max(8px,env(safe-area-inset-top))}
+ .intro h1{font-size:22px}
+}
+/* Keep the flight origin in view on short landscape screens. */
+@media(orientation:landscape) and (max-height:570px){
+ main{--mast:max(56px,env(safe-area-inset-top) + 46px);--east:75%;--foot:max(6px,env(safe-area-inset-bottom));
+  --card:clamp(72px,21svh,112px);--stage:max(124px,100svh - var(--mast) - var(--card) - var(--foot) - 48px);
+  --center:calc(var(--mast) + var(--stage)/2)}
+ main header{top:max(6px,env(safe-area-inset-top))}
+ .wordmark{font-size:22px}
+ .wordmark img{width:32px;height:32px}
+ main #earth{width:min(39vw,var(--stage) - 10px)}
+ .lead{display:flex;min-height:var(--stage);gap:4px}
+ .intro{height:auto;text-align:left}
+ .intro small{display:none}
+ .intro h1{font-size:clamp(20px,5svh,26px);margin:0 0 4px}
+ .intro h1 span{display:inline}
+ .intro p{font-size:12px;max-width:48vw}
+ main .homeActions #homeRow{max-width:48vw;justify-content:start;margin:0}
+ main .homeActions #homeRow button{padding-inline:8px;font-size:13px}
+ #discover{margin:0}
+ .destinations{padding-top:48px}
+ :is(#list,#dreams) .row:not(#recent){padding:6px;align-items:end}
+ :is(#list,#dreams) .row span{font-size:15px}
+ :is(#list,#dreams) .row em{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .previewMark{top:6px;right:6px;height:24px}
+}
+@media(orientation:landscape) and (max-height:370px){
+ .intro h1{display:none}
+}
+
+#discover [data-mode=sunrise] svg{stroke:#ffce98}
+#discover [data-mode=mountain] svg,#discover [data-mode=forest] svg{stroke:#a1dabe}
+#discover [data-mode=sea] svg,#discover [data-mode=brook] svg{stroke:#98cff4}
+#discover [data-mode=stars] svg{stroke:#d2c6ff}
+#discover [data-mode=random]{grid-column:-2;grid-row:1/span 2;flex-direction:column;gap:6px;align-self:stretch}
+#discover [data-mode=random] svg{width:22px;height:22px}
+#view.sunrise::after,.sunrise .pointVista::before{background:radial-gradient(ellipse 80% 44% at 33% 44%,#ffd79ea8,#ffa89955 50%,transparent 100%),linear-gradient(#9879ba52,#ffb47a66 50%,transparent)}
+@media(max-width:1100px){
+ #discover{gap:2px 4px}
+ #discover button{font-size:13px;gap:4px;padding-inline:2px}
+}
+@media(max-width:900px),(max-aspect-ratio:4/5){
+ #discover{width:100%;max-width:390px;margin-inline:auto;gap:2px}
+ #discover button{flex-direction:column;gap:3px;padding:2px;min-width:44px}
+ #discover [data-mode=random]{min-width:54px;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #discover{margin-left:0;width:max-content}
+}
+
+@media(any-pointer:coarse){
+ main header button,main #homeRow button{min-height:44px;min-width:44px}
+ main header button,.homeActions #homeRow button{position:relative}
+ main header button::after,.homeActions #homeRow button::after{content:"";position:absolute;inset:-1px}
+ @media(orientation:portrait){main .homeActions #homeRow{margin-bottom:1px}}
+ #box:has(#pointForm) .closeDialog,#pointForm #clearPlace{width:44px;height:44px}
+ #pointForm .pointActions button{min-height:44px}
+ #pointForm .placeLine>div{position:relative;padding-left:0;gap:0}
+ #pointForm .placeLine svg{position:absolute;left:12px;pointer-events:none}
+ #pointForm #placeSearch{min-height:44px;padding-left:38px}
+}
+
+/* Compact controls keep their full touch targets around a smaller outline. */
+@media (max-width:600px), (orientation:landscape) and (max-height:480px) {
+ #discover {row-gap:0}
+ #discover button {position:relative}
+ /* Reuse the visible desktop label as the compact icon's accessible name and hint. */
+ #discover button span {
+  position:absolute;z-index:2;left:50%;bottom:calc(100% - 10px);transform:translateX(-50%);
+  padding:0 8px;border-radius:10px;background:#081522f5;color:var(--gold);
+  font:13px/20px system-ui;white-space:nowrap;pointer-events:none;opacity:0
+ }
+ @media(prefers-reduced-motion:no-preference){
+  #discover button span {transition:opacity .12s}
+ }
+ @media(hover:hover){
+  #discover button:hover:not([data-quiet-hover]) span {opacity:1;transition-delay:.25s}
+ }
+ #discover button:focus-visible:not([data-dialog-return]) span {opacity:1;transition-delay:0s}
+ #discover button:not([data-mode=random]) svg {width:21px;height:21px}
+ main .homeActions #homeRow :is(#pointEntry,#homeEntry) {
+  position:relative;height:44px;padding-block:0;padding-inline:10px;font-size:13px;border:0;background:none
+ }
+ main .homeActions #homeRow :is(#pointEntry,#homeEntry)::before {
+  content:"";position:absolute;inset:6px 0;border-radius:inherit;
+  border:1px solid #ffdeac69;background:#ffdeac0d;pointer-events:none
+ }
+ main .homeActions #homeRow #homeEntry::before {border-color:#89e8ce55;background:#5dddb412}
+ main .homeActions #homeRow :is(#pointEntry,#homeEntry):is(:active,[data-listening])::before {
+  border-color:currentColor;background:#ffffff18
+ }
+ main .homeActions #homeRow:has(#homeEdit:not([hidden])) button {padding-inline:6px}
+}
+
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:480px) {
+ main {--card:clamp(68px,19svh,104px)}
+ main #earth {width:min(41vw,var(--stage) - 8px)}
+}
+
+/* A single pass over the live home page. Pins, cards and drag targets stay live. */
+#wakeVeil {position:fixed;inset:0;z-index:5;pointer-events:none}
+#wakeVeil::before {
+ content:"";position:absolute;inset:0;
+ -webkit-backdrop-filter:saturate(.33) brightness(.79);
+ backdrop-filter:saturate(.33) brightness(.79);
+ background:#04132814;
+}
+#wakeVeil.rippling::before {
+ mask-image:radial-gradient(circle at var(--centerWave),transparent calc(var(--wave) - 17px),#000 calc(var(--wave) + 27px));
+ }
+#wakeVeil i {
+ position:absolute;left:var(--waveX);top:var(--waveY);width:140px;height:140px;
+ border-radius:50%;background:radial-gradient(closest-side,#fff3c5bb,#ffce8033 36%,transparent);
+ animation:wakeSpark .48s ease-out both;
+}
+@keyframes wakeSpark {
+ from{transform:translate(-50%,-50%) scale(.24)}
+ to{transform:translate(-50%,-50%);opacity:0}
+}
+#wakeVeil.rippling::after {
+ content:"";position:absolute;inset:0;
+ backdrop-filter:url(#waveLens);
+ mask-image:radial-gradient(circle at var(--centerWave),transparent calc(var(--wave) - 20px),black calc(var(--wave) - 8px),black var(--wave),transparent calc(var(--wave) + 14px));
+ background:radial-gradient(circle at var(--centerWave),transparent calc(var(--wave) - 17px),#aedaff47 calc(var(--wave) - 13px),transparent calc(var(--wave) - 11px),#07172c47 calc(var(--wave) - 4px),#ffedc790 var(--wave),#b2ddff26 calc(var(--wave) + 2px),transparent calc(var(--wave) + 14px));
+}
+#wakeGuide {
+ position:absolute;z-index:6;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:center;
+ min-height:44px;padding:0 14px;white-space:nowrap;letter-spacing:.16em;
+ color:#ffe4b6;font:500 clamp(14px,1.15vw,18px)/1.4 "Songti SC",STSong,serif;
+ text-shadow:0 1px 4px #020b18,0 0 8px #020b18;
+ background:radial-gradient(ellipse,#051222db,transparent 72%);
+}
+#wakeGuide:not(.compact) {
+ flex-direction:column;gap:23px;padding:24px 6px 10px;
+ font-size:clamp(15px,1.3vw,20px);background:none;
+}
+#wakeGuide:hover{color:#fff6dc}
+#wakeGuide i {
+ position:relative;width:8px;height:8px;border-radius:50%;background:#fff6d8;
+ box-shadow:0 0 5px 2px #ffcc78,0 0 18px 5px #ffac4866;
+}
+#wakeGuide i::before,#wakeGuide i::after {
+ content:"";position:absolute;inset:-5px;border:1px solid #ffdb9d;border-radius:50%;
+ animation:wakePulse 3.6s ease-out infinite;
+}
+#wakeGuide i::after{animation-delay:-1.8s}
+@keyframes wakePulse{0%{opacity:0;transform:scale(.55)}18%{opacity:.95}100%{opacity:0;transform:scale(2.8)}}
+.soundLine.wakeCompact{visibility:hidden}
+#wakeGuide.compact{font-size:14px;min-height:32px}
+#earth .pin.wakeCovered{visibility:hidden}
+#wakeGuide.onGlobe {
+ flex-direction:column;gap:20px;padding:16px 5px 4px;
+ font-size:clamp(13px,3.7vw,16px);letter-spacing:.1em;
+ background:radial-gradient(ellipse,#03101fee 15%,#03101f99 49%,transparent 73%);
+}
+#wakeGuide.compact:not(.onGlobe) i::before,#wakeGuide.compact:not(.onGlobe) i::after{inset:-2px}
+@media(prefers-reduced-motion:reduce){
+ #wakeGuide i::before,#wakeGuide i::after{animation:none}
 }

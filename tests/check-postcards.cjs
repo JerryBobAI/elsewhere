@@ -1,4 +1,4 @@
-const {chromium}=require(process.env.PW||'playwright')
+const {chromium}=require('./quiet-browser.js')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const {pathToFileURL}=require('node:url')
@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url')
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(5000)
-  await p.goto(pathToFileURL('Elsewhere.html').href)
+  await p.goto(pathToFileURL(require('./offline.js')).href)
   // Compare with an unlabelled JPG of the same frozen frame, outside text.
   await p.evaluate(()=>{
    const original=snapshot

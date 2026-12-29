@@ -2,13 +2,15 @@
 
 转动地球，找一个想停留的地方。推开东京的窗听雨，坐在峡湾木屋的炉火旁，或者去江南的屋檐下听一会儿虫鸣。
 
-**[下载离线版 Elsewhere.html](https://github.com/JerryBobAI/elsewhere/raw/refs/heads/main/Elsewhere.html)** · 约 22 MiB · 无需安装或注册
+**[使用配套素材构建网页版或单文件离线版](#构建)**
 
-下载后用电脑浏览器打开文件，点一个地点开启声音。如果浏览器显示的是源码，请先将文件保存为 `Elsewhere.html`，再从本地打开。
+本仓库提供程序源码、构建脚本和素材校验清单。当前版本不提供场景图片、声音、视频或离线成品下载。运行完整应用需要另备匹配的素材包。
 
-![Elsewhere 首页，地球仪和东京雨夜、峡湾木屋、江南夏日三个空景](docs/overview.webp)
+![Elsewhere 首页，地球、旅行短片入口、精选声景和梦想住所](docs/overview.webp)
 
 ## 从哪里开始
+
+- **制作一段旅行短片**　点首页场记板，浏览 45 秒预览，替换中间的镜头后下载。
 
 - **听一场雨**　选「东京雨夜」，左右拖动窗把手，听窗外的雨声和远处电车声怎样变化。
 - **选一个坐标**　旋转地球，滚轮放大，轻点地表试听。也可以打开「地球选点」输入经纬度。离线地图会匹配城市、林地、农田、远洋、冰雪、高山、草地、荒漠或湖泽。
@@ -25,23 +27,27 @@
 - 自由选点的**收藏版明信片会显示地名和精确坐标**。分享版隐去地点，请在发送前检查自己写入的寄语和签名。互动邀请不携带个人图集、签名或自由选点的原坐标。
 - 普通选点离线运行。「我在这里」由你决定是否授权定位。若另行勾选天气同步，会向 [Open-Meteo](https://open-meteo.com/) 发送保留一位小数的经纬度。
 
-## 本地开发
+## 构建
 
-使用 Python 3 构建。安装 WebP 工具 `cwebp` 可减小输出体积。常规构建使用仓库内的资源，无需下载原始地理数据。
+需要 Python 3.10+ 和 WebP 工具 `cwebp`。先取得与 `assets.sha256` 匹配、获准使用的素材包。解压到项目根目录，得到与 `src/` 平级的 `assets/`。不要将素材目录提交到 Git。网页构建会拒绝缺失、混用或额外添加的素材。
 
 ```sh
-git clone https://github.com/JerryBobAI/elsewhere.git
-cd elsewhere
-python3 scripts/build.py
+python3 scripts/build_web.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web
 ```
 
-用浏览器打开根目录生成的 `Elsewhere.html`。页面入口在 `src/index.html`，场景在 `src/scenes/`，交互和分享在 `src/ui/`。修改源文件后重新构建。
+打开 [本地网页](http://127.0.0.1:8000/)。更新源码后重新构建。Cloudflare Pages 的静态文件目录为 `dist/web`，构建环境需提供 `cwebp`。也可以在本地构建后只部署此目录。
+
+默认所有资源同站加载。若有 R2 自定义域名，构建时指定公开素材地址，例如 `ASSET_BASE_URL=https://media.example.com/v1/ python3 scripts/build_web.py`。将 `dist/media` 内的文件按相对路径放到该前缀下，网站仍只使用 `dist/web`。设置正确的图片、音频和视频 MIME 类型，包括 `.mp4` 的 `video/mp4` 及 `.m4s` 的 `video/iso.segment`。允许站点来源跨域 GET 和 HEAD。更新素材时可换版本前缀。不要把密钥放在公开地址中。
+
+单文件离线版用 `python3 scripts/build.py` 生成。用电脑浏览器打开根目录的 `Elsewhere.html`。该文件按需生成，不进入 Git。互动邀请仍是可以单独打开的 HTML。
 
 运行离线浏览器检查需要 Node.js 和 Playwright。
 
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
+node tests/check-web.cjs
 node tests/check-public.cjs
 node tests/check-cover.cjs
 node tests/check-point-share.cjs

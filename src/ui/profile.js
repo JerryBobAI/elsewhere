@@ -38,7 +38,7 @@ function profileStore(value){
  })
 }
 function showProfile(){
- settingsButton.title=profile.nickname?profile.nickname+' · 个人设置':'个人设置'
+ settingsButton.title=profile.nickname?profile.nickname+' · 设置':'设置'
  if(state)paint()
 }
 async function loadProfile(){
@@ -268,6 +268,43 @@ async function splitActorPack(files,preset=false){
  return Promise.all([[ordered[0]],ordered.slice(1,4),[ordered[4]]].map((files,i)=>loadActor({files,still:false},i)))
 }
 
+function setupSettingsTabs(){
+ const list=$('settingsTabs')
+ box.querySelector('.dialogHead').prepend(list)
+ list.tabIndex=-1
+ list.focus({preventScroll:true})
+ const tabs=[...list.querySelectorAll('[role=tab]')]
+ const positions=new Map()
+ function select(tab){
+  const current=list.querySelector('[aria-selected=true]')
+  if(tab===current)return
+  positions.set(current,box.scrollTop)
+  // Keep the header in place when changing to a shorter panel.
+  const height=box.offsetHeight
+  for(const button of tabs){
+   const active=button===tab
+   button.setAttribute('aria-selected',active)
+   button.tabIndex=active?0:-1
+   $(button.getAttribute('aria-controls')).hidden=!active
+  }
+  box.style.setProperty('--settings-height',height+'px')
+  tab.focus({preventScroll:true})
+  box.scrollTop=positions.get(tab)||0
+ }
+ tabs.forEach((tab,i)=>{
+  tab.onclick=()=>select(tab)
+  tab.onkeydown=e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey)return
+   const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key]
+   if(next===undefined)return
+   e.preventDefault()
+   select(tabs[(next+tabs.length)%tabs.length])
+  }
+ })
+ box.scrollTop=0
+ $('aboutBrand').prepend(document.querySelector('.wordmark img').cloneNode())
+}
+
 function openProfile(){
  let actors=profile.actors.slice()
  const people=profile.people.map(person=>({...person}))
@@ -276,9 +313,24 @@ function openProfile(){
  const allPeople=()=>[...builtins,...people]
  let selected=allPeople().find(p=>p.id===profile.activeId)
  const cache=new Map(selected?[[selected.id,actors]]:[])
- dialog('个人设置',`<form id="personal" autocomplete="off">
+ dialog('设置',`<div id="settingsTabs" role="tablist" aria-label="设置">
+   <button id="personalTab" role="tab" aria-controls="personalPanel" aria-selected="true">个人设置</button>
+   <button id="aboutTab" role="tab" aria-controls="aboutPanel" aria-selected="false" tabindex="-1">关于</button>
+  </div>
+  <div id="personalPanel" role="tabpanel" aria-labelledby="personalTab">
+  <form id="personal" autocomplete="off">
+  <section class="skyPreference">
+   <label for="skyMode">昼夜、天气与季节</label>
+   <select id="skyMode" aria-describedby="skyScope">
+    <option value="preset">预设模式</option>
+    <option value="day">同步昼夜</option>
+    <option value="weather">同步昼夜与天气</option>
+    <option value="season">同步昼夜、天气与季节</option>
+   </select>
+   <small id="skyScope" aria-live="polite"></small>
+  </section>
   <div class="cast">
-   <div class="castTitle"><strong>当前人物</strong><small>保存后同步切换三个场景</small></div>
+   <div class="castTitle"><strong>当前人物</strong><small id="personScope"></small></div>
    <div id="people" role="group" aria-label="选择人物"></div>
    <div id="editPerson" hidden><input id="personName" aria-label="人物名称" maxlength="16"><button type="button" id="removePerson">删除人物</button></div>
    <button type="button" id="restorePeople" hidden>恢复已删除的预置人物</button>
@@ -307,9 +359,24 @@ function openProfile(){
     <small id="poseHelp"></small>
    </details>
   </section>
-  <div class="profileActions"><small><span id="profileStatus" role="status"></span> <a id="evolution" target="_blank" rel="noopener" hidden>产品演进 ↗</a></small><button id="saveProfile">保存设置</button></div>
- </form>`,{stickyHeader:true})
- box.scrollTop=0
+  <div class="profileActions"><small><span id="profileStatus" role="status"></span></small><button id="saveProfile">保存设置</button></div>
+ </form></div>
+ <div id="aboutPanel" role="tabpanel" aria-labelledby="aboutTab" hidden>
+  <div id="aboutBrand">Elsewhere</div>
+  <strong>此刻，在别处</strong>
+  <p>转动地球，挑一扇窗。<br>听东京的雨、峡湾的炉火和江南的风。</p>
+  <a id="evolution" target="_blank" rel="noopener" hidden>产品手册 <span aria-hidden="true">↗</span></a>
+ </div>`,{stickyHeader:true})
+ setupSettingsTabs()
+ const skySelect=$('skyMode')
+ skySelect.value=skyMode
+ const explainMode=()=>{
+  $('skyScope').textContent='适用于精选、自由选点和我的房间。收藏与邀请保留原样。'+
+   ({preset:'昼夜、天气可手动切换，点场景里的「季节」切换。',day:'昼夜跟随当地日照，天气和季节可手动选择。',weather:'昼夜和天气自动同步，点场景里的「季节」切换。',season:'三项均跟随当地，手动选择已锁定。'})[skySelect.value]+
+   (syncsWeather(skySelect.value)?'进入后每 15 分钟向 Open-Meteo 发送目的地经纬度（保留一位小数），包括房间位置。离开即停止。':'')
+ }
+ skySelect.onchange=explainMode
+ explainMode()
  const form=$('personal'),nick=$('nick'),sign=$('defaultSign'),pad=$('defaultInk'),status=$('profileStatus')
  const tabs=[...form.querySelectorAll('.actorScenes button')],file=$('actorFile'),submit=$('saveProfile')
  const roster=$('people'),personName=$('personName')
@@ -329,7 +396,8 @@ function openProfile(){
   $('editPerson').hidden=!selected
   $('restorePeople').hidden=builtins.length===presets.length
   personName.value=selected?.name??''
-  if(!selected)roster.textContent='暂无人物，三个场景将显示空景。'
+  $('personScope').textContent=selected?'用于下方三个精选场景':''
+  if(!selected)roster.textContent='暂无人物，保存后将显示空景。'
  }
  async function switchPerson(person,remove=false){
   if(selected===person)return
@@ -376,13 +444,22 @@ function openProfile(){
   roster.querySelector('[aria-pressed=true]').focus()
   status.textContent='已恢复预置人物，保存后生效。'
  }
+ compactAction($('removePerson'),'删除人物')
+ compactAction($('eraseSign'),'清空')
  const sketch=signaturePad(pad,$('eraseSign'),()=>{},profile.script)
  let scene=0,writing=!!profile.script,revision=0
  nick.value=profile.nickname;sign.value=profile.signature
+ // Compare artwork by reference. Imports replace the artwork object, even for files of equal size.
+ const originalArt=people.map(p=>p.artwork)
+ const snapshotDraft=()=>JSON.stringify([skySelect.value,nick.value,sign.value,writing,sketch.points,
+  selected?.id,allPeople().map(p=>[p.id,p.name])])
+ const initialDraft=snapshotDraft()
+ draftChecks.push(()=> (snapshotDraft()!==initialDraft||people.some((p,i)=>p.artwork!==originalArt[i]))&&
+  '设置尚未保存，退出后将丢失这次修改。')
  function mode(){
   sign.hidden=writing;pad.hidden=$('eraseSign').hidden=!writing
   $('useNick').hidden=writing
-  $('signMode').textContent=writing?'打字':'手写'
+  compactAction($('signMode'),writing?'打字':'手写')
  }
  mode()
  $('signMode').onclick=()=>{writing=!writing;mode();if(!writing)sign.focus()}
@@ -424,7 +501,9 @@ function openProfile(){
   if(!actor){canvas.hidden=true;return}
   canvas.style.opacity='.55'
   const frames=actor?.frames||(scene===1?sheets:[guests[scene]])
-  const ready=[images[scene],...frames.filter(f=>f instanceof Image)]
+  if(!actor){if(scene===1)loadReaderSheets();else loadGuest(scene)}
+  if(scene===1)loadCushion()
+  const ready=[plate([scene,data[scene][4]]),...frames.filter(f=>f instanceof Image)]
   Promise.all(ready.map(img=>img.decode())).then(()=>{
    if(!form.isConnected||current!==revision)return
    previewActor(canvas,scene,actor);canvas.style.opacity='1'
@@ -486,6 +565,11 @@ function openProfile(){
    settingsButton.dataset.temporary='true'
    status.textContent='浏览器未能保存，本次已应用。'
   }finally{box.inert=false;box.removeEventListener('cancel',lock)}
+  if(!save('skyMode',skySelect.value)){
+   settingsButton.dataset.temporary='true'
+   status.textContent='昼夜与天气未能保存，仅本次有效。'
+  }
+  skyMode=skySelect.value
   profile=next;showProfile()
   if(form.isConnected&&box.open){
    if(settingsButton.dataset.temporary)submit.textContent='重试保存'

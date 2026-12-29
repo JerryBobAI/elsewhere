@@ -1,0 +1,56 @@
+#player #soundBar{
+ width:min(300px,100% - var(--left) - var(--right));padding:3px 10px 2px;
+ grid-template-columns:48px minmax(0,1fr) 51px;row-gap:0;
+ border-radius:20px;background:rgba(8,22,37,.94);color:#fff;
+ max-height:calc(100dvh - var(--top) - 54px - env(safe-area-inset-bottom));
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;scrollbar-width:thin
+}
+#player #soundBar #play{min-height:44px;font-size:0;gap:0}
+#player #play::before{width:16px;height:16px}
+#player #soundBar #vol{width:100%;height:44px}
+#listenTools,#listenIntro{grid-column:1/-1}
+#listenTools{border-top:1px solid #ffffff26;padding:4px 0}
+#listenActions,#sleepChoices [role=group]{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#player #listenTools button{
+ display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px;min-width:0;
+ font-size:14px;font-weight:500;padding:0;background:none;box-shadow:none;backdrop-filter:none;
+ border:1px solid transparent;border-radius:14px;color:#ddeaf5;font-variant-numeric:tabular-nums
+}
+#listenActions svg,#listenIntro svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#player #listenTools button:is([aria-expanded=true],[aria-pressed=true]),#player #listenTools #listenMode{
+ color:var(--gold);background:#ffdeac10
+}
+#player #listenTools button[aria-pressed=true]{border-color:#ffdeac88}
+#player #listenTools button:focus-visible{outline-offset:-2px}
+@media(hover:hover){#player #listenTools button:hover{background:#ffffff14;color:white}}
+#sleepChoices{padding:5px 0 4px}
+#sleepChoices [role=group]{grid-template-columns:repeat(4,1fr)}
+#player #sleepChoices [data-minutes]{background:#ffffff0b}
+#sleepChoices small{display:block;font-size:12px;color:#b6c9d9;margin:9px 0 3px}
+#player #sleepChoices #sleepCancel{width:100%;margin-top:6px;color:var(--gold)}
+#player header #soundToggle.timed{border-color:var(--gold);color:var(--gold)}
+#listenIntro{display:none}
+body.audioOnly{background:#050e19}
+.audioOnly #view,.audioOnly #player>:not(#soundBar){display:none!important}
+.audioOnly #player{
+ display:grid;place-items:center;overflow:auto;overscroll-behavior:none;
+ padding:var(--top) var(--right) max(var(--edge),env(safe-area-inset-bottom)) var(--left);
+ background:radial-gradient(ellipse at 50% 40%,#10273b,transparent 68%)
+}
+.audioOnly #player #soundBar{
+ position:static;width:min(100%,360px);max-height:none;background:none;
+ border:none;box-shadow:none;backdrop-filter:none;overflow:visible;pointer-events:auto
+}
+.audioOnly #listenIntro{display:block;text-align:center;margin:0 0 clamp(18px,6vh,58px)}
+#listenIntro svg{width:76px;color:var(--gold);stroke-width:1.25}
+#listenIntro h2{font:500 clamp(26px,4vw,36px)/1.35 "Songti SC",serif;margin:24px 0 10px;overflow-wrap:anywhere}
+#listenIntro p{margin:0;color:#bbcedd;font-size:14px}
+@media(max-height:480px){
+ #listenIntro svg{display:none}
+ #listenIntro h2{margin:0 0 6px;font-size:23px}
+ .audioOnly #listenIntro{margin-bottom:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .audioOnly #listenIntro,#sleepChoices:not([hidden]){animation:listenReveal .22s ease-out}
+ @keyframes listenReveal{from{opacity:0;transform:translateY(5px)}}
+}

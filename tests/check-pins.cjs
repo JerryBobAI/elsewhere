@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {chromium}=require(process.env.PW||'playwright')
+const {chromium}=require('./quiet-browser.js')
 const {pathToFileURL}=require('node:url')
 
 ;(async()=>{
@@ -10,9 +10,14 @@ const {pathToFileURL}=require('node:url')
    const p=await browser.newPage({offline:true,viewport:{width,height},hasTouch:width<500})
    p.on('pageerror',e=>errors.push(e.message))
    p.setDefaultTimeout(6000)
-   await p.goto(pathToFileURL(process.argv[2]||'Elsewhere.html').href)
+   await p.goto(pathToFileURL(process.argv[2]||require('./offline.js')).href)
    await p.waitForFunction(()=>pixels)
    const checkFocus=async id=>{
+    // A drag starting on a house leaves the browser in pointer modality.
+    await p.keyboard.press('Tab')
+    // The first key can unlock audio. While the guide is leaving it
+    // restores focus to orbitSound and unblocks the pins underneath.
+    await p.waitForSelector('#wakeVeil',{state:'detached'})
     await p.focus('#'+id)
     assert(await p.evaluate(id=>{
      const b=document.getElementById(id),dot=getComputedStyle(b,'::before')
@@ -32,7 +37,7 @@ const {pathToFileURL}=require('node:url')
     const [w,i,j,k]=pose
     // Project the geographic north axis independently of the marker positions.
     if(Math.abs(2*(i*j-w*k))>1e-7||1-2*(i*i+k*k)<-1e-7)bad.push('tilted globe')
-    for(const b of earth.querySelectorAll('button.pin:not([hidden])')){
+    for(const b of earth.querySelectorAll('button.pin:not(.stayPin):not([hidden])')){
      const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
      const [lat,lon]=pointFromScreen(x,y)||[]
      const [,,east,north]=data[+b.id.slice(3)]

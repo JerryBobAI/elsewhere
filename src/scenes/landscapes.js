@@ -65,13 +65,15 @@ function pool(c,x,y,r,color){
  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
 }
 function firePulse(t){return .52+.2*Math.sin(t*5)+.14*Math.sin(t*8.3)+.1*Math.sin(t*14.7)}
-function hearth(c,t,night,flare){
+function hearth(c,t,night,flare,first){
  const pulse=firePulse(t)+.19*flare
  c.save();c.globalCompositeOperation='screen'
  c.globalAlpha=(.45+.35*night)*pulse
  pool(c,34,314,205,'#ff802b');pool(c,497,374,57,'#ffac44');pool(c,35,121,32,'#ffa441')
  c.globalAlpha=.24*pulse
  pool(c,185,390,174,'#fc8321')
+ // Portrait crops can see the firelight without seeing the fireplace.
+ if(first>89){c.restore();return}
  c.beginPath();c.rect(0,240,89,114);c.clip()
  for(let j=0;j<8;j++){
   const x=j*8,y=318+Math.abs(j-4)*4,h=(18+14*flare+34*(.5+.5*Math.sin(4*t+j*5)))*(1-Math.abs(x-30)/65)
@@ -86,7 +88,7 @@ function hearth(c,t,night,flare){
 }
 function garden(c,t,night,clear,breeze){
  c.save()
- if(night<1&&clear){
+ if(night<1&&clear&&porchSeason!=='winter'){
   c.globalCompositeOperation='screen';c.globalAlpha=clear*(1-night)*(.28+.07*Math.sin(t*.8))
   pool(c,619,85,108,'#ffce65')
   c.globalCompositeOperation='source-over'
@@ -102,7 +104,7 @@ function garden(c,t,night,clear,breeze){
   c.globalCompositeOperation='screen'
   c.globalAlpha=night;pool(c,127,95,94,'#ffac4824')
 
-  if(clear)for(const [x,y,z] of parts.slice(0,19)){
+  if(clear&&porchSeason==='summer')for(const [x,y,z] of parts.slice(0,19)){
    c.globalAlpha=clear*night*Math.max(0,Math.sin(t*(.8+z)+57*x))**3
    const a=310+480*x+10*Math.sin(t*.7+y*65),b=247+110*y+6*Math.cos(t*.65+x*90)
    pool(c,a,b,5,'#ffeb7580');c.fillStyle='#fff6ac';c.fillRect(a,b,1.4,1.4)
@@ -114,7 +116,32 @@ function landscapeTint(i,n,w){
  if(n)return ['transparent','transparent']
  return w===1?['#10234062','#11233a36']:w===2?['#26395438','#30486514']:['transparent','transparent']
 }
-function landscapeFrame(c,W,H,t,still=false,scene=state){
+// Drops collect under the tile lip, then hit the paving beside the chair.
+function porchRain(c,t,rain,first,last){
+ c.save()
+ porchDrips(c,t,rain,first,last)
+ porchSplashes(c,t,rain,first,last)
+ c.restore()
+}
+function porchDrips(c,t,rain,first,last){
+ for(const [a,b,end,rate] of [[289,121,394,.61],[298,122,370,.79],[312,123,409,.53],[319,124,386,.91]]){
+  if(a<first-12||a>last+12)continue
+  const phase=(t*rate+a*.37)%1
+  if(phase<.68){
+   const f=Math.max(0,(phase-.3)/.38),r=.45+.75*Math.min(1,phase/.3)
+   const x=a-4*f,y=b+(end-b)*f*f
+   c.globalAlpha=rain*(.2+.25*f)
+   c.fillStyle='#dbefff';c.beginPath();c.ellipse(x,y,r*.78,r*(1+2.2*f),.07,0,7);c.fill()
+  }else rainImpact(c,a-4,end,.16+.84*(phase-.68)/.32,8,rain)
+ }
+}
+function porchSplashes(c,t,rain,first,last){
+ for(let i=0;i<54;i++){
+  const [a,b,z]=parts[i],x=430+a*366,y=380+27*a+b*43
+  if(x>=first&&x<=last)rainImpact(c,x,y,(t*(.9+.6*z)+b)%1,2+4*b,rain*.66)
+ }
+}
+function landscapeFrame(c,W,H,t,still=false,scene=state,clean=false){
  const [i,n,w]=scene,im=plate(scene),cabin=i===1
  const box=landscapeBox(W,H,im,still,scene)
  c.save();c.translate(box.x,box.y);c.scale(box.w/800,box.h/450)
@@ -131,136 +158,97 @@ function landscapeFrame(c,W,H,t,still=false,scene=state){
  }
  c.globalAlpha=1
  const swell=!still&&!reduce&&bus?.swell?bus.swell():0
- if(cabin){hearth(c,t,exposure,swell);cabinDetails(c,t,exposure>.5)}
+ if(cabin){
+  hearth(c,t,exposure,swell,first)
+  // The last vine starts at 160, with room for its sway and leaf tips.
+  if(first<176)cabinDetails(c,t,exposure>.5)
+ }
  else{
   if(n&&(still||!view.querySelector('.dusk')))porchLamp(c,t,im,swell)
-  garden(c,t,exposure,levels[0],swell)
+  garden(c,t,exposure,levels[0]*(still?1:1-(localSession?.shade||0)),swell)
  }
  c.save();outside(c,cabin)
+ if(!still&&localSession?.shade)localSession.drawSky(c,0,0,800,cabin?342:450)
  for(let w=1;w<=2;w++){
   if(!levels[w])continue
   c.globalAlpha=levels[w]*(1-exposure)
   c.fillStyle=w===1?'#32486338':'#bdd9ee24';c.fillRect(0,0,800,450)
   c.globalAlpha=levels[w]*exposure
   c.fillStyle='#1b38501a';c.fillRect(0,0,800,450)
-  c.globalAlpha=levels[w]
-  for(const [a,b,z] of parts){
-   const rain=w===1
-   const x=a*800+Math.sin(t*(rain?.53:.74)+b*28)*(rain?8:15)
-   if(x<first||x>last)continue
-   const y=(b*470+t*(rain?322:29)*(.5+z))%470-10
-   c.fillStyle='rgba(231,244,255,'+((rain?.26:.86)*z)+')'
-   if(rain){c.save();c.translate(x,y);c.rotate(.13);c.fillRect(0,0,.46+z*.35,5+z*9);c.restore()}
-   else{c.beginPath();c.arc(x,y,.32+1.5*z*z,0,7);c.fill()}
-  }
+  c.globalAlpha=1
+  if(w===1){
+   fallingRain(c,800,450,t,levels[1]*(cabin?.72:1),parts.length,first,last)
+   if(cabin)glassRain(c,t,levels[1],184,0,616,336,first,last,im,800,450)
+   else porchRain(c,t,levels[1],first,last)
+  }else fallingSnow(c,800,450,t,levels[2],exposure,first,last)
  }
  c.restore()
- if(!cabin&&!still)drawGuest(c,2,t,box.x,box.y,box.w/800,box.h/450)
- if(cabin&&!still)drawReader(c,box,t,exposure)
+ if(!cabin&&!still&&!clean)drawGuest(c,2,t,box.x,box.y,box.w/800,box.h/450)
+ if(cabin&&!still&&!clean)drawReader(c,box,t,exposure)
  c.restore()
 }
 
-// Keep the bed running while weather and insect activity crossfade.
+// One source per recording. Weather and daylight set gains even while decoding.
+function recordedBed(out,key,strip,level=0,to=out,pan=0){
+ const ctx=out.context,g=ctx.createGain(),p=ctx.createStereoPanner()
+ g.gain.value=level;p.pan.value=pan
+ g.connect(p).connect(to)
+ const ready=fieldLibrary().track(key).then(buffer=>{
+  if(bus!==out)return
+  const src=ctx.createBufferSource()
+  src.buffer=buffer;src.loop=true;src.loopStart=2
+  if(key==='street')out.traffic=src
+  src.connect(g)
+  const variation=soundCurve(src,5)
+  soundDepth(variation,src.playbackRate,.008)
+  src.start(0,2+Math.random()*(buffer.duration-2))
+  out.sources.push(src)
+ }).catch(()=>{if(bus===out)out.failed=true})
+ out.ready=Promise.all([out.ready,ready])
+ return g
+}
 function landscapeAudio(out,i,w,night){
- const cabin=i===1
- // A log flares on the left, or a breeze crosses the porch from the right.
- // Share an audio clock with the drawing, without starting another timer.
- const accent=audio.createGain(),panorama=audio.createStereoPanner()
- panorama.pan.value=cabin?-.51:.68
- accent.connect(panorama).connect(out)
- let start=-Infinity,next=audio.currentTime+9+Math.random()*9
+ const cabin=i===1,season=cabin?null:porchSeason
+ const tracksForScene=landscapeTracks(cabin,season)
+ if(!cabin)out.season=season
+ out.insects=season==='summer'
+ const voices={}
+ const pan={fjordWind:.35,hearthNear:-.42,hearthFar:-.18,porchRustle:.38,drops:-.37,insectFar:.27}
+ for(const [strip,key] of Object.entries(tracksForScene))
+  voices[strip]=recordedBed(out,key,strip,0,out,pan[strip]||0).gain
+ // The picture follows a slow breeze or fire flare. The recording keeps
+ // its own short-term dynamics, including pauses between calls.
  const span=cabin?2.8:5.4
+ let start=-Infinity
  out.swell=()=>{
   const u=(audio.currentTime-start)/span
   return u>0&&u<1?Math.sin(Math.PI*u)**2:0
  }
- function scheduleAccent(){
-  const now=audio.currentTime
-  if(now<next)return
-  next=now+23+Math.random()*43
-  start=now
-  const curve=Float32Array.from({length:33},(_,k)=>1+(cabin?.32:.85)*Math.sin(Math.PI*k/32)**2)
-  accent.gain.setValueCurveAtTime(curve,now,span)
-  if(!cabin){
-   panorama.pan.setValueAtTime(.68,now)
-   panorama.pan.linearRampToValueAtTime(-.55,now+span)
-   panorama.pan.linearRampToValueAtTime(.68,next)
-  }
+ function accent(){
+  if(bus!==out)return
+  start=audio.currentTime-.1
+  out.jobs=[setTimeout(accent,23000+Math.random()*43000)]
  }
- function bed(hz,q,pan,rate,depth,destination=out){
-  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),p=audio.createStereoPanner()
-  const mod=audio.createGain(),m=audio.createOscillator(),d=audio.createGain()
-  s.buffer=noise;s.loop=true;s.playbackRate.value=.88+.24*Math.random()
-  f.type='bandpass';f.frequency.value=hz;f.Q.value=q;p.pan.value=pan
-  g.gain.value=0;m.frequency.value=rate;d.gain.value=depth
-  m.connect(d).connect(mod.gain);s.connect(f).connect(mod).connect(g).connect(p).connect(destination)
-  m.start();s.start(0,Math.random()*8);out.sources.push(s,m)
-  return level=>g.gain.setTargetAtTime(level,audio.currentTime,.32)
- }
- const wind=bed(cabin?145:530,1,.35,.087,.45)
- const rustle=bed(cabin?340:1830,1,cabin?-.36:0,.16,.53,cabin?out:accent)
- const rain=bed(cabin?1200:2540,.85,.27,.19,.21)
- const close=bed(cabin?148:4010,cabin?1:9,cabin?0:-.59,cabin?.51:14,cabin?.25:.8,cabin?accent:out)
- const far=bed(cabin?470:3310,cabin?1.4:13,.6,cabin?.13:19,.62)
- const cicadas=cabin?null:audio.createGain()
- if(cicadas)cicadas.connect(out)
+ out.jobs=[setTimeout(accent,9000+Math.random()*9000)]
  out.mix=(weather,dark,levels=weatherTarget(weather))=>{
-  const [clear,wet,snow]=levels
-  // Fade the current phrase as soon as rain, snow or darkness arrives.
-  if(cicadas){
-   cicadas.gain.setTargetAtTime(dark?0:clear,audio.currentTime,.16)
-   if(out.jobs&&(weather!==w||dark!==night)){
-    out.jobs.forEach(clearTimeout)
-    out.jobs=[setTimeout(event,320)]
-   }
-  }
+  const [clear,wet,snow]=levels,changed=dark!==night
   w=weather;night=dark;out.key=i+'-'+w
-  wind((cabin?.042:.077)*(1+.35*snow))
-  rustle(cabin?.006:night?.014:.026)
-  rain(wet*(cabin?.023:.11))
-  close(cabin ? .214 : night ? .006*(1-snow) : .013*wet+.012*clear)
-  far(cabin ? .046 : night ? .026*(1-snow) : .009*wet+.017*clear)
+  const summer=season==='summer',spring=season==='spring',winter=season==='winter'
+  const breeze=summer?(dark?.04:.09):spring?(dark?.18:.15):winter?.16:dark?.21:.32
+  // The summer night cricket stem is preprocessed. Keep distant frogs independent.
+  const foliage=summer&&dark?.5:1
+  const gains=cabin?{
+   fjordWind:.053+.052*snow,fjordRustle:.15*snow,roofRain:.25*wet,hearthNear:.31,hearthFar:.14
+  }:{
+   porchWind:breeze*foliage*clear+.062*wet,porchRustle:(winter?.025:summer&&!dark?.018:.16)*foliage*clear,
+   gardenRain:.32*wet,drops:.052*wet,snowfall:.39*snow,
+   garden:dark?0:.31*clear,cicadas:dark?0:.32*clear,insectNear:dark?0:.125*clear,
+   chirp:dark?.49*clear:0,insectFar:dark?.114*clear:0
+  }
+  for(const [name,param] of Object.entries(voices))
+   lightGain(param,gains[name],audio.currentTime,.16,changed)
  }
  out.mix(w,night)
- function event(){
-  if(out!==bus)return
-  scheduleAccent()
-  const drip=w===1&&(!cabin||Math.random()<.21)
-  // Daytime cicadas emerge in short, uneven phrases on either side of the porch.
-  if(!cabin&&!w&&!night){
-   const t=audio.currentTime,d=1.2+Math.random()*1.8
-   const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),p=audio.createStereoPanner()
-   s.buffer=noise;f.type='bandpass';f.Q.value=23;p.pan.value=Math.random()*1.3-.65
-   const hz=3500+Math.random()*760
-   f.frequency.setValueAtTime(hz,t);f.frequency.linearRampToValueAtTime(hz*1.06,t+d*.72)
-   const period=.042+Math.random()*.022
-   g.gain.value=0
-   for(let a=0;a+period<d;a+=period){
-    const level=.12*Math.sin(Math.PI*a/d)**1.4
-    g.gain.linearRampToValueAtTime(level,t+a+period*.3)
-    g.gain.linearRampToValueAtTime(level*.18,t+a+period)
-   }
-   g.gain.linearRampToValueAtTime(0,t+d)
-   s.connect(f).connect(g).connect(p).connect(cicadas);s.start(t,Math.random()*5,d)
-   out.sources.push(s);s.onended=()=>out.sources=out.sources.filter(x=>x!==s)
-   out.jobs=[setTimeout(event,(d+.45+Math.random()*1.9)*1000)]
-   return
-  }
-  if(cabin||drip||(!w&&night)){
-   const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),p=audio.createStereoPanner()
-   const t=audio.currentTime,d=drip?.093:cabin?.018+Math.random()**2*.074:.24
-   s.buffer=noise;f.type='bandpass';f.frequency.value=drip?1200+1700*Math.random():cabin?650+Math.random()**2*3200:3180
-   f.Q.value=drip?3:cabin?1.3:26;p.pan.value=drip?Math.random()*1.4-.7:cabin?-.56+Math.random()*.27:Math.random()-.5
-   g.gain.setValueAtTime(0,t);const amplitude=cabin&&!drip ? .081+.315*Math.random()**2 : (.042+Math.random()*.05)*(state?.[0]===i?weatherLevels[drip?1:0]:1)
-   g.gain.linearRampToValueAtTime(amplitude,t+(drip||cabin?.001:.055))
-   g.gain.exponentialRampToValueAtTime(.0001,t+d)
-   s.connect(f).connect(g).connect(p).connect(out);s.start(t,Math.random()*8,d)
-   out.sources.push(s);s.onended=()=>out.sources=out.sources.filter(x=>x!==s)
-  }
-  const delay=cabin?22+Math.random()**2*363:(w===1?110:860)*(.45+Math.random()*2.6)
-  out.jobs=[setTimeout(event,delay)]
- }
- event()
 }
 
 // The hook stays fixed. A slow draft drives the pendant and its pool of light.
@@ -283,6 +271,10 @@ function porchLamp(c,t,im,swell){
  c.restore()
 }
 function cabinDetails(c,t,night){
+ cabinLantern(c,t)
+ cabinVines(c,t,night)
+}
+function cabinLantern(c,t){
  c.save()
  // Small wick flame and its lantern glass use a different clock from the logs.
  const flutter=.5+.21*Math.sin(11*t)+.18*Math.sin(6.7*t)+.08*Math.sin(17.5*t)
@@ -294,6 +286,8 @@ function cabinDetails(c,t,night){
  c.quadraticCurveTo(30,119,tip,top);c.quadraticCurveTo(40,120,36,122);c.fill()
  c.globalAlpha=.14+flutter*.14;pool(c,38,130,36,'#ff8d1c')
  c.restore()
+}
+function cabinVines(c,t,night){
  // Trailing vines bend cumulatively from the hanging tips of the plant.
  for(const [x,y,count,phase] of [[127,163,6,0],[147,200,8,1.1],[160,174,6,2.7]]){
   c.save();c.translate(x,y)
